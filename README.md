@@ -12,7 +12,7 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En la carpeta **[descargas](descargas/)**:
+En **[Releases](../../releases/latest)** (última: **v3.2 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
