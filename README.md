@@ -4,7 +4,7 @@
 
 Port de la app de cámara de Samsung **One UI (SamsungCamera 13.1)** a una ROM AOSP (**crDroid, Android 16**) en el **Galaxy S20 FE Snapdragon (SM-G781B / r8q)**, usando el HAL de cámara original de Samsung que ya trae el vendor.
 
-Incluye **grabación 4K a 60 fps**, que hasta ahora no funcionaba en ROMs AOSP para este equipo.
+Incluye **grabación 4K a 60 fps**, que hasta ahora no funcionaba en ROMs AOSP para este equipo, tanto en la app Samsung como en **apps de terceros** (Open Camera, GCam/LMC) desde la v3.2.
 
 Por **Claude & juankyman22**.
 
@@ -16,7 +16,7 @@ En la carpeta **[descargas](descargas/)**:
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.1_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.2_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL) | No |
 
@@ -31,7 +31,7 @@ En la carpeta **[descargas](descargas/)**:
 
 1. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 2. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-3. En KernelSU → Módulos → instala `s20fe_camera_v3.1_full.zip` → reinicia.
+3. En KernelSU → Módulos → instala `s20fe_camera_v3.2_full.zip` → reinicia.
 4. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -41,6 +41,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 **Funciona**
 - Foto (cámara trasera y frontal), guardado en galería
 - Video hasta **4K 60 fps** (con el kernel camport), 4K30, FHD
+- **4K60 en apps de terceros**: Open Camera y LMC 8.4 probados (v3.2)
 - Modo Pro y Pro Video
 - Zoom 0.5× / 1× / 3× hasta 10×, flash
 - Night, Food, Hyperlapse
@@ -68,6 +69,15 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - **Kernel**: el CSID se desbordaba (`IPP fifo over flow`) con el sensor 4032×3024@60. Se añadieron parámetros para forzar el reloj turbo de IFE/CSID/IPE.
    - **CamX**: `camxoverridesettings.txt` con `forceDualIFEOn=TRUE` para repartir la imagen entre los dos IFE.
    - **CHI (Samsung)**: al reconfigurar la sesión a 60 fps, CamX ya había cambiado el formato del video a UBWC NV12 y `IsMatchingFormat` lo rechazaba, dejando la sesión muerta. Un parche de 1 instrucción en `com.qti.chi.override.so` lo trata como formato genérico.
+4. **4K60 en apps de terceros** (v3.2):
+   - **CamX**: `maxNonHFRFPS=60` (el HAL anuncia el rango 60–60 sin tratarlo como cámara lenta) e `IFEDualClockThreshold=1`; en `camera.qcom.so` se parcheó `EvaluateDualIFEMode` (3 comparaciones) para que active dual IFE también fuera de la app Samsung.
+   - **CHI**: las apps que piden video + JPEG caían en el usecase "Video With Liveshot, ZSL" (RAW ZSL), que se trababa a 60 fps; ahora usan el usecase por defecto, el mismo que la app Samsung. También se fija SkipPattern=1.
+   - **SBI**: el bloque SBI de Samsung (entre sensor e ISP) solo se configura a 60 fps para la app Samsung; con otras apps descartaba un frame de cada dos (`TASK2_FRAME_DROP`). El módulo pone `service.camera.sbi.en=0` (se puede reactivar con `setprop persist.camport.sbi 1`).
+
+## Historial
+
+- **v3.2 beta**: 4K60 en apps de terceros (Open Camera, GCam/LMC). Parches CHI (usecase por defecto, SkipPattern), `camera.qcom.so` con dual IFE, SBI desactivado.
+- **v3.1 beta**: módulo todo en uno; 4K60 en la app Samsung.
 
 ## Créditos
 
