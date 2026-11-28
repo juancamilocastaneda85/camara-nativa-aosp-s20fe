@@ -79,7 +79,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - **CHI (Samsung)**: al reconfigurar la sesión a 60 fps, CamX ya había cambiado el formato del video a UBWC NV12 y `IsMatchingFormat` lo rechazaba, dejando la sesión muerta. Un parche de 1 instrucción en `com.qti.chi.override.so` lo trata como formato genérico.
 4. **4K60 en apps de terceros** (v3.2):
    - **CamX**: `maxNonHFRFPS=60` (el HAL anuncia el rango 60–60 sin tratarlo como cámara lenta) e `IFEDualClockThreshold=1`; en `camera.qcom.so` se parcheó `EvaluateDualIFEMode` (3 comparaciones) para que active dual IFE también fuera de la app Samsung.
-   - **CHI**: las apps que piden video + JPEG caían en el usecase "Video With Liveshot, ZSL" (RAW ZSL), que se trababa a 60 fps; ahora usan el usecase por defecto, el mismo que la app Samsung. También se fija SkipPattern=1.
+   - **CHI**: las apps que piden video + JPEG caían en el usecase "Video With Liveshot, ZSL" (RAW ZSL), que se trababa a 60 fps; ahora usan el usecase por defecto, el mismo que la app Samsung.
    - **SBI**: el bloque SBI de Samsung (entre sensor e ISP) solo se configura a 60 fps para la app Samsung; con otras apps descartaba un frame de cada dos (`TASK2_FRAME_DROP`). El módulo pone `service.camera.sbi.en=0` (se puede reactivar con `setprop persist.camport.sbi 1`).
 
 ## Historial
