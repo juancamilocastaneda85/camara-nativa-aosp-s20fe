@@ -12,13 +12,13 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.2 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.3 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.2_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.3_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
-| `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL) | No |
+| `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
 ## Requisitos
 
@@ -31,7 +31,7 @@ En **[Releases](../../releases/latest)** (última: **v3.2 beta**):
 
 1. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 2. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-3. En KernelSU → Módulos → instala `s20fe_camera_v3.2_full.zip` → reinicia.
+3. En KernelSU → Módulos → instala `s20fe_camera_v3.3_full.zip` → reinicia.
 4. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -40,20 +40,28 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 
 **Funciona**
 - Foto (cámara trasera y frontal), guardado en galería
+- Miniatura: abre la última foto o video en la galería que elijas (v3.3)
 - Video hasta **4K 60 fps** (con el kernel camport), 4K30, FHD
 - **4K60 en apps de terceros**: Open Camera y LMC 8.4 probados (v3.2)
-- Modo Pro y Pro Video
+- Pro, Pro Video, Night
 - Zoom 0.5× / 1× / 3× hasta 10×, flash
-- Night, Food, Hyperlapse
 - Códec HEVC ("High efficiency video")
 
-**Pendiente / conocido**
-- Panorama (se ve mal), cámaras lentas, Single Take, Portrait Video
+**Funciona a medias**
+- Single Take, Super Slow-mo, Hyperlapse, Portrait Video
+
+**No funciona todavía**
+- **Cámara lenta (Slow motion)**: la vista previa abre, pero al grabar la imagen se congela y el video queda fijo
+- **Retrato (Portrait)**: se queda congelado
+- Panorama (se ve mal), Food
+
+**Otros pendientes**
 - Las fotos y videos no guardan ubicación
 - Miniaturas de filtros vacías; Scene optimizer desactivado
+- Dos botones 1× en el selector de zoom
 - HDR10+: no soportado en el S20 FE (tampoco en stock)
 - A 60 fps con poca luz se ve más oscuro: es normal (pasa igual en stock). *Auto FPS* baja a 30 fps en la oscuridad
-- Al 60 fps con relojes al máximo, el consumo y la temperatura son algo mayores
+- Los relojes turbo del ISP solo se activan con la cámara abierta, pero ahora van al máximo en cualquier modo; se ajustará para que solo suban a 60 fps
 
 ### Reportar errores
 Indica modo, cámara (trasera/frontal) y qué pasó, y adjunta:
@@ -76,6 +84,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Historial
 
+- **v3.3 beta**: la miniatura abre la última foto/video (antes buscaba la base de datos de Samsung, que no existe en AOSP). Quitado el parche SkipPattern de CHI (no hacía falta para 4K60 y rompía la alta velocidad). Avances en cámara lenta: la sesión de alta velocidad ya abre (se descarta la salida extra y se fija 240 fps desde el inicio), aunque al grabar aún se congela.
 - **v3.2 beta**: 4K60 en apps de terceros (Open Camera, GCam/LMC). Parches CHI (usecase por defecto, SkipPattern), `camera.qcom.so` con dual IFE, SBI desactivado.
 - **v3.1 beta**: módulo todo en uno; 4K60 en la app Samsung.
 
