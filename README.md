@@ -12,7 +12,7 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases)**:
+En la carpeta **[descargas](descargas/)**:
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
