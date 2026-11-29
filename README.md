@@ -26,15 +26,19 @@ En **[Releases](../../releases/latest)** (última: **v3.6 beta**):
 
 - Galaxy S20 FE **Snapdragon** (SM-G781B, r8q)
 - ROM AOSP probada: **crDroid Android 16** (unofficial) con vendor de Samsung
-- **KernelSU** + **meta-overlayfs** (instálalo **antes** que el módulo de la cámara; si lo instalas después, reinstala el módulo)
+- **KernelSU** + el metamódulo **[meta-overlayfs](https://modules.kernelsu.org/module/meta-overlayfs)** ([GitHub](https://github.com/KernelSU-Modules-Repo/meta-overlayfs)).
+  - Tiene que ser **meta-overlayfs**: con otros metamódulos (`magic_mount_rs`, meta-hybrid, mountify, etc.) la cámara no abre o se cierra, porque no pueden crear la carpeta nueva `/system/cameradata`. En el log sale `Feature file is not valid`.
+  - KernelSU solo permite un metamódulo: si tienes otro, desinstálalo primero y reinicia.
+  - Instala meta-overlayfs **antes** que el módulo de la cámara; si lo instalas después, reinstala el módulo.
 - TWRP (solo si vas a instalar el kernel para 4K60)
 
 ## Instalación
 
-1. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
-2. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-3. En KernelSU → Módulos → instala `s20fe_camera_v3.6_full.zip` → reinicia.
-4. Abre la app **Cámara** (`com.sec.android.app.camera`).
+1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
+2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
+3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.6_full.zip` → reinicia.
+5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 
