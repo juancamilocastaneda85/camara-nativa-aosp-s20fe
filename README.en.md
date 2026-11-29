@@ -54,7 +54,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Motion Photo** with sound, rear and front: plays in Google Photos
 - Front camera (without the beauty effect)
 - HEVC codec ("High efficiency video")
-- **Slow motion** at 120 and 240 fps: the video records fine, but the preview freezes while recording
+- **Slow motion** at 120 and 240 fps, with live preview and timer while recording
 - **Panorama** at 30 fps
 
 **Partially working**
@@ -98,7 +98,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Changelog
 
-- **v3.6 beta**: slow motion now records (120/240 fps): CamX with `disablePDAF=TRUE`, CHI's `ReturnFrameworkResult` fixed (it was dropping buffers) along with the skip pattern, and the app sends only the video stream while recording at high speed. Panorama fixed: proper color copy (NV21 honoring the stride), 1440×1080 copy instead of 4000×3000, and in CHI the preview + YUV combination no longer goes through the ZSL/MFSR path, so it runs at 30 fps. Fixed the crash in apps that use the camera to take photos (e.g. delivery apps): some icons in Samsung's SPR format were replaced with PNGs. Removed `forceDualIFEOn` (4K60 works without it).
+- **v3.6 beta**: slow motion now records (120/240 fps): CamX with `disablePDAF=TRUE`, CHI's `ReturnFrameworkResult` fixed (it was dropping buffers) along with the skip pattern, and the app puts the preview only in the first request of each batch of 4 (like stock Android), so the preview keeps moving while recording without stalling CHI. Fixed the slow-motion timer, which stayed at 00. Panorama fixed: proper color copy (NV21 honoring the stride), 1440×1080 copy instead of 4000×3000, and in CHI the preview + YUV combination no longer goes through the ZSL/MFSR path, so it runs at 30 fps. Fixed the crash in apps that use the camera to take photos (e.g. delivery apps): some icons in Samsung's SPR format were replaced with PNGs. Removed `forceDualIFEOn` (4K60 works without it).
 - **v3.5 beta**: our own Motion Photo with sound (Google Motion Photo format; Samsung's service does not work on Android 16). Zoom in Pro up to 10× (it used to stop at 2.9×). The telephoto no longer jumps to 9× when switching at 3×. Max zoom 30×. Videos now keep the right orientation (they were sideways).
 - **v3.4.2 beta**: the front camera no longer crashes (Samsung beauty filters do not exist on AOSP and were replaced with empty versions: photos come out without the beauty effect). The app no longer freezes on launch after being closed at 3×: if the camera does not support the saved photo size, the closest one is picked.
 - **v3.4.1 beta**: the telephoto (3×) no longer crashes or freezes the app: its resolutions were added and the app adapts photo sizes the camera does not support. In 4K video, 3× uses digital zoom on the main camera (the tele cannot do 4K), like stock.

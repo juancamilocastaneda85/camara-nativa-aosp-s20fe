@@ -54,7 +54,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Foto en movimiento** (Motion Photo) con sonido, trasera y frontal: se reproduce en Google Fotos
 - Cámara frontal (sin efecto de belleza)
 - Códec HEVC ("High efficiency video")
-- **Cámara lenta** (Slow motion) a 120 y 240 fps: el video se graba bien, pero la vista previa se queda congelada mientras graba
+- **Cámara lenta** (Slow motion) a 120 y 240 fps, con vista previa y contador mientras graba
 - **Panorama** a 30 fps
 
 **Funciona a medias**
@@ -98,7 +98,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Historial
 
-- **v3.6 beta**: la cámara lenta ya graba (120/240 fps): CamX con `disablePDAF=TRUE`, en CHI se corrigió `ReturnFrameworkResult` (descartaba buffers) y el patrón de salto, y la app manda solo el video mientras graba a alta velocidad. Panorama arreglado: copia de color correcta (NV21 respetando el stride), copia de 1440×1080 en vez de 4000×3000 y en CHI la combinación vista previa + YUV ya no va por la ruta ZSL/MFSR, así que va a 30 fps. Arreglado el cierre de apps que usan la cámara para tomar fotos (por ejemplo apps de reparto): unos íconos en formato SPR de Samsung se cambiaron por PNG. Quitado `forceDualIFEOn` (4K60 funciona sin él).
+- **v3.6 beta**: la cámara lenta ya graba (120/240 fps): CamX con `disablePDAF=TRUE`, en CHI se corrigió `ReturnFrameworkResult` (descartaba buffers) y el patrón de salto, y la app pone la vista previa solo en la primera petición de cada lote de 4 (como Android), así la vista previa se mueve al grabar sin trabar el CHI. Arreglado el contador de cámara lenta, que se quedaba en 00. Panorama arreglado: copia de color correcta (NV21 respetando el stride), copia de 1440×1080 en vez de 4000×3000 y en CHI la combinación vista previa + YUV ya no va por la ruta ZSL/MFSR, así que va a 30 fps. Arreglado el cierre de apps que usan la cámara para tomar fotos (por ejemplo apps de reparto): unos íconos en formato SPR de Samsung se cambiaron por PNG. Quitado `forceDualIFEOn` (4K60 funciona sin él).
 - **v3.5 beta**: foto en movimiento propia con sonido (formato Motion Photo de Google; el servicio de Samsung no funciona en Android 16). Zoom en Pro hasta 10× (antes se quedaba en 2.9×). El teleobjetivo ya no salta a 9× al pasar a 3×. Zoom máximo de 30×. Los videos ya guardan la orientación correcta (salían de lado).
 - **v3.4.2 beta**: la cámara frontal ya no se cierra (los efectos de belleza de Samsung no existen en AOSP y se sustituyeron por versiones vacías: la foto sale sin efecto de belleza). La app ya no se queda congelada al abrir si se cerró en 3×: si la cámara no admite el tamaño de foto guardado, se elige el más parecido.
 - **v3.4.1 beta**: el teleobjetivo (3×) ya no cierra ni congela la app: se añadieron sus resoluciones y la app adapta los tamaños de foto que la cámara no admite. En video 4K el 3× hace zoom digital en la cámara principal (el tele no llega a 4K), como en stock.
