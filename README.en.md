@@ -1,0 +1,105 @@
+# Native Samsung Camera (One UI) on AOSP — Galaxy S20 FE
+
+🇪🇸 **[Versión en español](README.md)**
+
+> ⚠️ **BETA.** Usable day to day, but some modes are unfinished and bugs are expected. Back up before installing.
+
+Port of Samsung's **One UI camera app (SamsungCamera 13.1)** to an AOSP ROM (**crDroid, Android 16**) on the **Galaxy S20 FE Snapdragon (SM-G781B / r8q)**, running on the original Samsung camera HAL shipped in the vendor partition.
+
+It includes **4K 60 fps recording**, which did not work on AOSP ROMs for this device until now, both in the Samsung app and in **third-party apps** (Open Camera, GCam/LMC) since v3.2.
+
+By **Claude & juankyman22**.
+
+---
+
+## Downloads
+
+From **[Releases](../../releases/latest)** (latest: **v3.4 beta**):
+
+| File | What it is | Required? |
+|---|---|---|
+| `s20fe_camera_v3.4_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
+| `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
+
+## Requirements
+
+- Galaxy S20 FE **Snapdragon** (SM-G781B, r8q)
+- Tested AOSP ROM: **crDroid Android 16** (unofficial) with Samsung vendor
+- **KernelSU** + **meta-overlayfs** (install it **before** the camera module; if you install it afterwards, reinstall the module)
+- TWRP (only to flash the 4K60 kernel)
+
+## Installation
+
+1. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
+2. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
+3. KernelSU → Modules → install `s20fe_camera_v3.4_full.zip` → reboot.
+4. Open the **Camera** app (`com.sec.android.app.camera`).
+
+To revert: uninstall the module and restore Boot and DTBO from TWRP.
+
+## Status
+
+**Working**
+- Photo (rear and front), saved to the gallery
+- Thumbnail opens the latest photo/video in the gallery app of your choice
+- Video up to **4K 60 fps** (with the camport kernel), 4K30, FHD
+- **4K60 in third-party apps**: tested with Open Camera and LMC 8.4
+- Pro, Pro Video, Night
+- Zoom **0.5× / 1× / 3×** (0.5× switches to the ultrawide) up to 10×, flash
+- HEVC codec ("High efficiency video")
+
+**Partially working**
+- **Portrait**: opens and takes the photo using a single camera (software blur, needs a detected face). Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
+- Single Take, Super Slow-mo, Hyperlapse, Portrait Video
+- Samsung/Arcsoft processing engines (low-light HDR, night, super resolution) load, but multi-frame processing is off by default (`persist.camport.proc=0`) because it does not improve the photo yet
+
+**Not working yet**
+- **Slow motion**: preview opens, but the image freezes when recording
+- **Night mode**: the countdown stops at 1 (the photo is still saved)
+- Panorama (looks wrong), Food
+
+**Other known issues**
+- Photos and videos are not geotagged
+- Empty filter thumbnails; Scene optimizer disabled
+- HDR10+: not supported on the S20 FE (not on stock either)
+- 60 fps in low light: darker image and a slight purple tint in blacks and edges. This is expected (higher sensor gain; stock behaves the same). *Auto FPS* drops to 30 fps in the dark
+- ISP turbo clocks are only active while the camera is open, but they run at max in every mode; to be limited to 60 fps only
+
+### Reporting bugs
+Tell us the mode, camera (rear/front) and what happened, and attach:
+```
+logcat -d -b crash | grep -A10 "FATAL" | tail -12
+```
+
+## How it was done (technical summary)
+
+1. **App**: SamsungCamera APK patched in smali. One UI `Sem*` APIs missing from AOSP were replaced, as were Samsung's `secmedia` database (standard MediaStore is used), native functions relying on Android 13 internals (`Image_getLockedBuffer`), the JPEG SEF block, unavailable post-processing and Samsung-specific MediaRecorder events.
+2. **Camera outputs**: the app requests more outputs than the HAL accepts on AOSP; a filter (`persist.camport.drop`) picks which ones to drop per mode.
+3. **4K60** (three layers):
+   - **Kernel**: the CSID overflowed (`IPP fifo over flow`) with the 4032×3024@60 sensor mode. Module parameters were added to force the IFE/CSID/IPE turbo clock.
+   - **CamX**: `camxoverridesettings.txt` with `forceDualIFEOn=TRUE` to split the image between both IFEs.
+   - **CHI (Samsung)**: when the session was reconfigured to 60 fps, CamX had already switched the video format to UBWC NV12 and `IsMatchingFormat` rejected it, killing the session. A 1-instruction patch in `com.qti.chi.override.so` treats it as a generic format.
+4. **4K60 in third-party apps** (v3.2):
+   - **CamX**: `maxNonHFRFPS=60` (the HAL advertises a 60–60 range without treating it as slow motion) and `IFEDualClockThreshold=1`; `EvaluateDualIFEMode` in `camera.qcom.so` was patched (3 compares) to enable dual IFE outside the Samsung app too.
+   - **CHI**: apps requesting video + JPEG fell into the "Video With Liveshot, ZSL" use case (RAW ZSL), which stalled at 60 fps; they now use the default use case, the same as the Samsung app.
+   - **SBI**: Samsung's SBI block (between sensor and ISP) is only configured for 60 fps for the Samsung app; with other apps it dropped every other frame (`TASK2_FRAME_DROP`). The module sets `service.camera.sbi.en=0` (re-enable with `setprop persist.camport.sbi 1`).
+5. **Samsung processing and features** (v3.4):
+   - The app now reads the camera engine list from the S20 FE's `floating_feature.xml` (`SEC_FLOATING_FEATURE_CAMERA_CONFIG_VENDOR_LIB_INFO`), so the real Arcsoft/Samsung nodes are used instead of dummy ones. The list can be extended with `persist.camport.libinfo`.
+   - Samsung JPEG libraries added to `/system` (Quram, `libsavscmn`, `libpadm`), because the app cannot load the copies in `/vendor`.
+   - Hidden Samsung camera IDs (e.g. 23 for dual portrait) are redirected to camera 0.
+
+## Changelog
+
+- **v3.4 beta**: 0.5× zoom works (continuous zoom is disabled, since on AOSP it cannot go below 1.0, and the app switches to the ultrawide camera). Portrait no longer freezes (hidden Samsung cameras are redirected to camera 0 and single-camera portrait is used). Samsung JPEG libraries (Quram, `libsavscmn`, `libpadm`) and Arcsoft processing engines added; the app reads the engine list from the S20 FE `floating_feature.xml`.
+- **v3.3 beta**: the thumbnail opens the latest photo/video (it used to look for Samsung's database, which does not exist on AOSP). Removed the CHI SkipPattern patch (not needed for 4K60 and it broke high-speed sessions). Slow-motion progress: the high-speed session now opens (the extra output is dropped and 240 fps is set from the start), but it still freezes when recording.
+- **v3.2 beta**: 4K60 in third-party apps (Open Camera, GCam/LMC). CHI patches (default use case), `camera.qcom.so` with dual IFE, SBI disabled.
+- **v3.1 beta**: all-in-one module; 4K60 in the Samsung app.
+
+## Credits
+
+- Base kernel: [AospKSU](https://github.com/doubledashdot/kernel_samsung_sm8250) (s-k-y.e / doubledashdot)
+- App and libraries: Samsung (One UI)
+- Port: **Claude & juankyman22**
+
+Kernel changes are distributed under GPL-2.0, like the original kernel. This project is not affiliated with Samsung.
