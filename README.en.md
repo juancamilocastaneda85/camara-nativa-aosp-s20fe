@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.4 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.4.1 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.4_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.4.1_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -33,7 +33,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.4 beta**):
 
 1. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 2. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-3. KernelSU → Modules → install `s20fe_camera_v3.4_full.zip` → reboot.
+3. KernelSU → Modules → install `s20fe_camera_v3.4.1_full.zip` → reboot.
 4. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -91,6 +91,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Changelog
 
+- **v3.4.1 beta**: the telephoto (3×) no longer crashes or freezes the app: its resolutions were added and the app adapts photo sizes the camera does not support. In 4K video, 3× uses digital zoom on the main camera (the tele cannot do 4K), like stock.
 - **v3.4 beta**: 0.5× zoom works (continuous zoom is disabled, since on AOSP it cannot go below 1.0, and the app switches to the ultrawide camera). Portrait no longer freezes (hidden Samsung cameras are redirected to camera 0 and single-camera portrait is used). Samsung JPEG libraries (Quram, `libsavscmn`, `libpadm`) and Arcsoft processing engines added; the app reads the engine list from the S20 FE `floating_feature.xml`.
 - **v3.3 beta**: the thumbnail opens the latest photo/video (it used to look for Samsung's database, which does not exist on AOSP). Removed the CHI SkipPattern patch (not needed for 4K60 and it broke high-speed sessions). Slow-motion progress: the high-speed session now opens (the extra output is dropped and 240 fps is set from the start), but it still freezes when recording.
 - **v3.2 beta**: 4K60 in third-party apps (Open Camera, GCam/LMC). CHI patches (default use case), `camera.qcom.so` with dual IFE, SBI disabled.
