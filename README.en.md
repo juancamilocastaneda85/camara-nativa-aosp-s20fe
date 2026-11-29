@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.6 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.6.1 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.6_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.6.1_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -37,7 +37,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.6 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.6_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.6.1_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -98,6 +98,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Changelog
 
+- **v3.6.1 beta**: fixed black photos in WhatsApp (and other apps that change the fps range when taking a photo). With the 60 fps range advertised, WhatsApp switched from 7–30 to 7–60 for the shot; that reconfigured the whole camera and the photo was lost. Now `camera.device-impl.samsung.so` doesn't reconfigure on session parameter changes (the original behavior can be restored with `setprop persist.camport.reconf 1`). GCam and Open Camera keep 60 fps. In CHI, preview + JPEG now goes through the default path instead of ZSL.
 - **v3.6 beta**: slow motion now records (120/240 fps): CamX with `disablePDAF=TRUE`, CHI's `ReturnFrameworkResult` fixed (it was dropping buffers) along with the skip pattern, and the app puts the preview only in the first request of each batch of 4 (like stock Android), so the preview keeps moving while recording without stalling CHI. Fixed the slow-motion timer, which stayed at 00. Panorama fixed: proper color copy (NV21 honoring the stride), 1440×1080 copy instead of 4000×3000, and in CHI the preview + YUV combination no longer goes through the ZSL/MFSR path, so it runs at 30 fps. Fixed the crash in apps that use the camera to take photos (e.g. delivery apps): some icons in Samsung's SPR format were replaced with PNGs. Removed `forceDualIFEOn` (4K60 works without it).
 - **v3.5 beta**: our own Motion Photo with sound (Google Motion Photo format; Samsung's service does not work on Android 16). Zoom in Pro up to 10× (it used to stop at 2.9×). The telephoto no longer jumps to 9× when switching at 3×. Max zoom 30×. Videos now keep the right orientation (they were sideways).
 - **v3.4.2 beta**: the front camera no longer crashes (Samsung beauty filters do not exist on AOSP and were replaced with empty versions: photos come out without the beauty effect). The app no longer freezes on launch after being closed at 3×: if the camera does not support the saved photo size, the closest one is picked.
