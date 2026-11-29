@@ -54,7 +54,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Foto en movimiento** (Motion Photo) con sonido, trasera y frontal: se reproduce en Google Fotos
 - Cámara frontal (sin efecto de belleza)
 - Códec HEVC ("High efficiency video")
-- **Cámara lenta** (Slow motion) a 120 y 240 fps
+- **Cámara lenta** (Slow motion) a 120 y 240 fps: el video se graba bien, pero la vista previa se queda congelada mientras graba
 - **Panorama** a 30 fps
 
 **Funciona a medias**

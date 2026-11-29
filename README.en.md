@@ -54,7 +54,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Motion Photo** with sound, rear and front: plays in Google Photos
 - Front camera (without the beauty effect)
 - HEVC codec ("High efficiency video")
-- **Slow motion** at 120 and 240 fps
+- **Slow motion** at 120 and 240 fps: the video records fine, but the preview freezes while recording
 - **Panorama** at 30 fps
 
 **Partially working**
