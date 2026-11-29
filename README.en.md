@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.4.2 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.5 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.4.2_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.5_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -33,7 +33,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.4.2 beta**):
 
 1. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 2. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-3. KernelSU → Modules → install `s20fe_camera_v3.4.2_full.zip` → reboot.
+3. KernelSU → Modules → install `s20fe_camera_v3.5_full.zip` → reboot.
 4. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -46,7 +46,9 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Video up to **4K 60 fps** (with the camport kernel), 4K30, FHD
 - **4K60 in third-party apps**: tested with Open Camera and LMC 8.4
 - Pro, Pro Video, Night
-- Zoom **0.5× / 1× / 3×** (0.5× switches to the ultrawide) up to 10×, flash
+- Zoom **0.5× / 1× / 3×** (0.5× switches to the ultrawide, 3× to the telephoto) up to **30×**; up to 10× in Pro, flash
+- **Motion Photo** with sound, rear and front: plays in Google Photos
+- Front camera (without the beauty effect)
 - HEVC codec ("High efficiency video")
 
 **Partially working**
@@ -91,6 +93,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Changelog
 
+- **v3.5 beta**: our own Motion Photo with sound (Google Motion Photo format; Samsung's service does not work on Android 16). Zoom in Pro up to 10× (it used to stop at 2.9×). The telephoto no longer jumps to 9× when switching at 3×. Max zoom 30×. Videos now keep the right orientation (they were sideways).
 - **v3.4.2 beta**: the front camera no longer crashes (Samsung beauty filters do not exist on AOSP and were replaced with empty versions: photos come out without the beauty effect). The app no longer freezes on launch after being closed at 3×: if the camera does not support the saved photo size, the closest one is picked.
 - **v3.4.1 beta**: the telephoto (3×) no longer crashes or freezes the app: its resolutions were added and the app adapts photo sizes the camera does not support. In 4K video, 3× uses digital zoom on the main camera (the tele cannot do 4K), like stock.
 - **v3.4 beta**: 0.5× zoom works (continuous zoom is disabled, since on AOSP it cannot go below 1.0, and the app switches to the ultrawide camera). Portrait no longer freezes (hidden Samsung cameras are redirected to camera 0 and single-camera portrait is used). Samsung JPEG libraries (Quram, `libsavscmn`, `libpadm`) and Arcsoft processing engines added; the app reads the engine list from the S20 FE `floating_feature.xml`.
