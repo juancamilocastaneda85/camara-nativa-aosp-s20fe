@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.5 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.6 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.5_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.6_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
@@ -33,7 +33,7 @@ En **[Releases](../../releases/latest)** (última: **v3.5 beta**):
 
 1. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 2. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-3. En KernelSU → Módulos → instala `s20fe_camera_v3.5_full.zip` → reinicia.
+3. En KernelSU → Módulos → instala `s20fe_camera_v3.6_full.zip` → reinicia.
 4. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -50,6 +50,8 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Foto en movimiento** (Motion Photo) con sonido, trasera y frontal: se reproduce en Google Fotos
 - Cámara frontal (sin efecto de belleza)
 - Códec HEVC ("High efficiency video")
+- **Cámara lenta** (Slow motion) a 120 y 240 fps
+- **Panorama** a 30 fps
 
 **Funciona a medias**
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
@@ -57,9 +59,8 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - Motores de procesado de Samsung/Arcsoft (HDR con poca luz, noche, super resolución): se cargan, pero el procesado multi-frame está desactivado por defecto (`persist.camport.proc=0`) porque aún no mejora la foto
 
 **No funciona todavía**
-- **Cámara lenta (Slow motion)**: la vista previa abre, pero al grabar la imagen se congela
 - **Modo Night**: la cuenta atrás se queda en 1 (la foto sí se guarda)
-- Panorama (se ve mal), Food
+- Food
 
 **Otros pendientes**
 - Las fotos y videos no guardan ubicación
@@ -93,6 +94,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Historial
 
+- **v3.6 beta**: la cámara lenta ya graba (120/240 fps): CamX con `disablePDAF=TRUE`, en CHI se corrigió `ReturnFrameworkResult` (descartaba buffers) y el patrón de salto, y la app manda solo el video mientras graba a alta velocidad. Panorama arreglado: copia de color correcta (NV21 respetando el stride), copia de 1440×1080 en vez de 4000×3000 y en CHI la combinación vista previa + YUV ya no va por la ruta ZSL/MFSR, así que va a 30 fps. Arreglado el cierre de apps que usan la cámara para tomar fotos (por ejemplo apps de reparto): unos íconos en formato SPR de Samsung se cambiaron por PNG. Quitado `forceDualIFEOn` (4K60 funciona sin él).
 - **v3.5 beta**: foto en movimiento propia con sonido (formato Motion Photo de Google; el servicio de Samsung no funciona en Android 16). Zoom en Pro hasta 10× (antes se quedaba en 2.9×). El teleobjetivo ya no salta a 9× al pasar a 3×. Zoom máximo de 30×. Los videos ya guardan la orientación correcta (salían de lado).
 - **v3.4.2 beta**: la cámara frontal ya no se cierra (los efectos de belleza de Samsung no existen en AOSP y se sustituyeron por versiones vacías: la foto sale sin efecto de belleza). La app ya no se queda congelada al abrir si se cerró en 3×: si la cámara no admite el tamaño de foto guardado, se elige el más parecido.
 - **v3.4.1 beta**: el teleobjetivo (3×) ya no cierra ni congela la app: se añadieron sus resoluciones y la app adapta los tamaños de foto que la cámara no admite. En video 4K el 3× hace zoom digital en la cámara principal (el tele no llega a 4K), como en stock.

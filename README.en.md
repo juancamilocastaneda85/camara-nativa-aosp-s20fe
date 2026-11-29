@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.5 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.6 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.5_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.6_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -33,7 +33,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.5 beta**):
 
 1. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 2. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-3. KernelSU → Modules → install `s20fe_camera_v3.5_full.zip` → reboot.
+3. KernelSU → Modules → install `s20fe_camera_v3.6_full.zip` → reboot.
 4. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -50,6 +50,8 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Motion Photo** with sound, rear and front: plays in Google Photos
 - Front camera (without the beauty effect)
 - HEVC codec ("High efficiency video")
+- **Slow motion** at 120 and 240 fps
+- **Panorama** at 30 fps
 
 **Partially working**
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
@@ -57,9 +59,8 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Samsung/Arcsoft processing engines (low-light HDR, night, super resolution) load, but multi-frame processing is off by default (`persist.camport.proc=0`) because it does not improve the photo yet
 
 **Not working yet**
-- **Slow motion**: preview opens, but the image freezes when recording
 - **Night mode**: the countdown stops at 1 (the photo is still saved)
-- Panorama (looks wrong), Food
+- Food
 
 **Other known issues**
 - Photos and videos are not geotagged
@@ -93,6 +94,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Changelog
 
+- **v3.6 beta**: slow motion now records (120/240 fps): CamX with `disablePDAF=TRUE`, CHI's `ReturnFrameworkResult` fixed (it was dropping buffers) along with the skip pattern, and the app sends only the video stream while recording at high speed. Panorama fixed: proper color copy (NV21 honoring the stride), 1440×1080 copy instead of 4000×3000, and in CHI the preview + YUV combination no longer goes through the ZSL/MFSR path, so it runs at 30 fps. Fixed the crash in apps that use the camera to take photos (e.g. delivery apps): some icons in Samsung's SPR format were replaced with PNGs. Removed `forceDualIFEOn` (4K60 works without it).
 - **v3.5 beta**: our own Motion Photo with sound (Google Motion Photo format; Samsung's service does not work on Android 16). Zoom in Pro up to 10× (it used to stop at 2.9×). The telephoto no longer jumps to 9× when switching at 3×. Max zoom 30×. Videos now keep the right orientation (they were sideways).
 - **v3.4.2 beta**: the front camera no longer crashes (Samsung beauty filters do not exist on AOSP and were replaced with empty versions: photos come out without the beauty effect). The app no longer freezes on launch after being closed at 3×: if the camera does not support the saved photo size, the closest one is picked.
 - **v3.4.1 beta**: the telephoto (3×) no longer crashes or freezes the app: its resolutions were added and the app adapts photo sizes the camera does not support. In 4K video, 3× uses digital zoom on the main camera (the tele cannot do 4K), like stock.
