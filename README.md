@@ -50,7 +50,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - Códec HEVC ("High efficiency video")
 
 **Funciona a medias**
-- **Retrato**: abre y toma la foto con una sola cámara (desenfoque por software, necesita detectar una cara). El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
+- **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
 - Single Take, Super Slow-mo, Hyperlapse, Portrait Video
 - Motores de procesado de Samsung/Arcsoft (HDR con poca luz, noche, super resolución): se cargan, pero el procesado multi-frame está desactivado por defecto (`persist.camport.proc=0`) porque aún no mejora la foto
 
@@ -63,7 +63,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - Las fotos y videos no guardan ubicación
 - Miniaturas de filtros vacías; Scene optimizer desactivado
 - HDR10+: no soportado en el S20 FE (tampoco en stock)
-- A 60 fps con poca luz: imagen más oscura y algo de tinte morado en negros y bordes. Es normal (más ganancia del sensor; pasa igual en stock). *Auto FPS* baja a 30 fps en la oscuridad
+- Tinte morado en negros y bordes a fps altos (60 fps, Super Slow-mo; también en GCam): aumenta con los fps y con poca luz. En estudio; probablemente ganancia del sensor y corrección de sombreado de la lente. *Auto FPS* baja a 30 fps en la oscuridad
 - Los relojes turbo del ISP solo se activan con la cámara abierta, pero van al máximo en cualquier modo; se ajustará para que solo suban a 60 fps
 
 ### Reportar errores

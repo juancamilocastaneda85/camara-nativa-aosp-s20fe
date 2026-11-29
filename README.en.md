@@ -50,7 +50,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - HEVC codec ("High efficiency video")
 
 **Partially working**
-- **Portrait**: opens and takes the photo using a single camera (software blur, needs a detected face). Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
+- **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
 - Single Take, Super Slow-mo, Hyperlapse, Portrait Video
 - Samsung/Arcsoft processing engines (low-light HDR, night, super resolution) load, but multi-frame processing is off by default (`persist.camport.proc=0`) because it does not improve the photo yet
 
@@ -63,7 +63,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Photos and videos are not geotagged
 - Empty filter thumbnails; Scene optimizer disabled
 - HDR10+: not supported on the S20 FE (not on stock either)
-- 60 fps in low light: darker image and a slight purple tint in blacks and edges. This is expected (higher sensor gain; stock behaves the same). *Auto FPS* drops to 30 fps in the dark
+- Purple tint in blacks and edges at high frame rates (60 fps, Super Slow-mo; also in GCam): it grows with fps and in low light. Under investigation; likely sensor gain plus lens shading correction. *Auto FPS* drops to 30 fps in the dark
 - ISP turbo clocks are only active while the camera is open, but they run at max in every mode; to be limited to 60 fps only
 
 ### Reporting bugs
