@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.7 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.7.2 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.7_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.7.2_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -37,7 +37,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.7 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.7_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.7.2_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -100,10 +100,12 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - On stock, the app sends the HAL a parameter string (`samsungcamera=true;shootingmode=...`) through a Samsung-only call that doesn't exist on AOSP. Without it the HAL treated the app as third-party and the shot crashed while reserving the ISP (`CSLAcquireHardware`).
    - The app now sends those values as session parameters, and CHI adds them to the session key list (otherwise Android drops them). When `shootingMode` arrives, CHI flags the app as the Samsung camera.
    - Photos then go through Samsung's use case and its `SingleCameraMFNRGraph` (5 frames from the ZSL buffer). `camera.device-impl.samsung.so` fills in each stream's type (preview, photo, thumbnail), which that use case needs.
-   - When video is being recorded, the Samsung app keeps using the regular path, and other apps are unchanged.
+   - When video is being recorded, or it isn't the main rear camera, the Samsung app keeps using the regular path. Other apps are unchanged.
 
 ## Changelog
 
+- **v3.7.2 beta**: fixed the front camera and zoom above 2.9× freezing. Samsung's MFNR now only runs on the main rear camera.
+- **v3.7.1 beta**: support for another `camera.device-impl` build (G781B vendor), so WhatsApp works on more phones. If the `device-impl` isn't compatible, the module falls back to the v3.6.1 CHI so the camera doesn't freeze.
 - **v3.7 beta**: Samsung multi-frame processing (MFNR) for photos: each shot merges 5 frames, like on stock. Night mode now finishes the countdown and the photo comes out bright. GCam, Open Camera, WhatsApp, slow motion and panorama work as before.
 - **v3.6.1 beta**: fixed black photos in WhatsApp (and other apps that change the fps range when taking a photo). With the 60 fps range advertised, WhatsApp switched from 7–30 to 7–60 for the shot; that reconfigured the whole camera and the photo was lost. Now `camera.device-impl.samsung.so` doesn't reconfigure on session parameter changes (the original behavior can be restored with `setprop persist.camport.reconf 1`). GCam and Open Camera keep 60 fps. In CHI, preview + JPEG now goes through the default path instead of ZSL.
 - **v3.6 beta**: slow motion now records (120/240 fps): CamX with `disablePDAF=TRUE`, CHI's `ReturnFrameworkResult` fixed (it was dropping buffers) along with the skip pattern, and the app puts the preview only in the first request of each batch of 4 (like stock Android), so the preview keeps moving while recording without stalling CHI. Fixed the slow-motion timer, which stayed at 00. Panorama fixed: proper color copy (NV21 honoring the stride), 1440×1080 copy instead of 4000×3000, and in CHI the preview + YUV combination no longer goes through the ZSL/MFSR path, so it runs at 30 fps. Fixed the crash in apps that use the camera to take photos (e.g. delivery apps): some icons in Samsung's SPR format were replaced with PNGs. Removed `forceDualIFEOn` (4K60 works without it).

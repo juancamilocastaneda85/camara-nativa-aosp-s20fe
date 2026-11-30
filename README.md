@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.7 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.7.2 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.7_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.7.2_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
@@ -37,7 +37,7 @@ En **[Releases](../../releases/latest)** (última: **v3.7 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.7_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.2_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -100,10 +100,12 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - En stock, la app manda al HAL un texto de parámetros (`samsungcamera=true;shootingmode=...`) con una función de Samsung que no existe en AOSP. Sin eso el HAL trataba la app como de terceros y la foto chocaba al reservar el ISP (`CSLAcquireHardware`).
    - La app ahora pasa esos valores como parámetros de sesión, y en CHI se añadieron a la lista de claves de sesión (si no, Android los descarta). Cuando llega `shootingMode`, CHI marca la app como cámara de Samsung.
    - Con eso las fotos van por el usecase de Samsung y su grafo `SingleCameraMFNRGraph` (5 frames del buffer ZSL). En `camera.device-impl.samsung.so` se rellena el tipo de cada stream (vista previa, foto, miniatura) que el usecase necesita.
-   - Si hay grabación de video, la app de Samsung sigue por la ruta normal, y las demás apps no cambian.
+   - Si hay grabación de video, o no es la cámara trasera principal, la app de Samsung sigue por la ruta normal. Las demás apps no cambian.
 
 ## Historial
 
+- **v3.7.2 beta**: arreglado que la cámara frontal y el zoom por encima de 2,9× se congelaran. El MFNR de Samsung queda solo en la cámara trasera principal.
+- **v3.7.1 beta**: soporte para otra versión de `camera.device-impl` (vendor G781B), así WhatsApp funciona en más teléfonos. Si el `device-impl` no es compatible, el módulo usa el CHI de la v3.6.1 para que la cámara no se congele.
 - **v3.7 beta**: post-procesado multi-frame de Samsung (MFNR) en las fotos: cada foto fusiona 5 frames, como en stock. El modo Noche ya termina la cuenta atrás y la foto sale con luz. GCam, Open Camera, WhatsApp, cámara lenta y panorámica siguen igual.
 - **v3.6.1 beta**: arreglada la foto negra en WhatsApp (y otras apps que cambian el rango de fps al tomar la foto). Con el rango 60 fps anunciado, WhatsApp pasaba de 7–30 a 7–60 en la foto; eso reconfiguraba toda la cámara y la foto se perdía. Ahora `camera.device-impl.samsung.so` no reconfigura por cambios de parámetros de sesión (se puede volver al comportamiento original con `setprop persist.camport.reconf 1`). GCam y Open Camera siguen con 60 fps. En CHI, vista previa + JPEG va por la ruta normal en vez de ZSL.
 - **v3.6 beta**: la cámara lenta ya graba (120/240 fps): CamX con `disablePDAF=TRUE`, en CHI se corrigió `ReturnFrameworkResult` (descartaba buffers) y el patrón de salto, y la app pone la vista previa solo en la primera petición de cada lote de 4 (como Android), así la vista previa se mueve al grabar sin trabar el CHI. Arreglado el contador de cámara lenta, que se quedaba en 00. Panorama arreglado: copia de color correcta (NV21 respetando el stride), copia de 1440×1080 en vez de 4000×3000 y en CHI la combinación vista previa + YUV ya no va por la ruta ZSL/MFSR, así que va a 30 fps. Arreglado el cierre de apps que usan la cámara para tomar fotos (por ejemplo apps de reparto): unos íconos en formato SPR de Samsung se cambiaron por PNG. Quitado `forceDualIFEOn` (4K60 funciona sin él).
