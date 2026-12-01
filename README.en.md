@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.7.3 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.7.4 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.7.3_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.7.4_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -37,7 +37,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.7.3 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.7.3_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.7.4_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -104,6 +104,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Changelog
 
+- **v3.7.4 beta**: fixed GCam freezing at 1× after using the Samsung camera. Fixed the app crashing when saving with the watermark on (for now the photo saves without the watermark).
 - **v3.7.3 beta**: MFNR now merges 8 frames per shot (was 5), for less noise in low light. The module now patches each ROM's `camera.device-impl` by itself at boot (`dipatch` patcher), so WhatsApp, delivery apps and MFNR work on more phones without waiting for a new release.
 - **v3.7.2 beta**: fixed the front camera and zoom above 2.9× freezing. Samsung's MFNR now only runs on the main rear camera.
 - **v3.7.1 beta**: support for another `camera.device-impl` build (G781B vendor), so WhatsApp works on more phones. If the `device-impl` isn't compatible, the module falls back to the v3.6.1 CHI so the camera doesn't freeze.

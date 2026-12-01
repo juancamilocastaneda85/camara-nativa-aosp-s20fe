@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.7.3 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.7.4 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.7.3_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.7.4_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
@@ -37,7 +37,7 @@ En **[Releases](../../releases/latest)** (última: **v3.7.3 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.3_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.4_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -104,6 +104,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 
 ## Historial
 
+- **v3.7.4 beta**: arreglado que GCam se congelara a 1× después de usar la cámara de Samsung. Arreglado el cierre de la app al guardar con marca de agua (por ahora la foto se guarda sin la marca).
 - **v3.7.3 beta**: el MFNR ahora fusiona 8 frames por foto (antes 5), con menos ruido con poca luz. El módulo parchea solo el `camera.device-impl` de cada ROM al arrancar (parcheador `dipatch`), así WhatsApp, las apps de reparto y el MFNR funcionan en más teléfonos sin esperar una versión nueva.
 - **v3.7.2 beta**: arreglado que la cámara frontal y el zoom por encima de 2,9× se congelaran. El MFNR de Samsung queda solo en la cámara trasera principal.
 - **v3.7.1 beta**: soporte para otra versión de `camera.device-impl` (vendor G781B), así WhatsApp funciona en más teléfonos. Si el `device-impl` no es compatible, el módulo usa el CHI de la v3.6.1 para que la cámara no se congele.
