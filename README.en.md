@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.7.4 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.7.5 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.7.4_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.7.5_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -37,7 +37,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.7.4 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.7.4_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.7.5_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -56,8 +56,13 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - HEVC codec ("High efficiency video")
 - **Slow motion** at 120 and 240 fps, with live preview and timer while recording
 - **Panorama** at 30 fps
-- **Samsung multi-frame processing (MFNR)** for photos: each shot merges 8 frames (stock uses 5), with less noise and more detail
+- **Samsung multi-frame processing (MFNR)** for photos: the HAL picks how many frames to merge based on the light, just like stock (it used to be forced to 8; low-light photos are now much sharper)
+- **Watermark** in Photo and Pro modes
+- **Pro mode**: the photo no longer comes out corrupted or crashes the app
+- Samsung **dirty-lens warning**
 - **Night mode**: the countdown finishes and the photo comes out bright
+- 4K video with correct colors (it used to look oversaturated in the gallery and other players)
+- Zoom while recording: no longer jumps back to 1× when going past 3×
 - Photos are geotagged
 
 **Partially working**
@@ -70,6 +75,8 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 
 **Other known issues**
 - Empty filter thumbnails; Scene optimizer disabled
+- **Backlit HDR (in progress)**: the HAL already takes the extra HDR capture but doesn't merge it like stock yet, so windows and skies blow out more than on stock. Being compared against stock to find what's missing
+- Slight green tint when **starting** a video recording (also in Open Camera); under investigation
 - HDR10+: not supported on the S20 FE (not on stock either)
 - Purple tint in blacks and edges at high frame rates (60 fps, Super Slow-mo; also in GCam): it grows with fps and in low light. Under investigation; likely sensor gain plus lens shading correction. *Auto FPS* drops to 30 fps in the dark
 - ISP turbo clocks are only active while the camera is open, but they run at max in every mode; to be limited to 60 fps only
@@ -99,11 +106,12 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 6. **Samsung post-processing in the HAL** (v3.7):
    - On stock, the app sends the HAL a parameter string (`samsungcamera=true;shootingmode=...`) through a Samsung-only call that doesn't exist on AOSP. Without it the HAL treated the app as third-party and the shot crashed while reserving the ISP (`CSLAcquireHardware`).
    - The app now sends those values as session parameters, and CHI adds them to the session key list (otherwise Android drops them). When `shootingMode` arrives, CHI flags the app as the Samsung camera.
-   - Photos then go through Samsung's use case and its `SingleCameraMFNRGraph` (8 frames from the ZSL buffer). `camera.device-impl.samsung.so` fills in each stream's type (preview, photo, thumbnail), which that use case needs.
+   - Photos then go through Samsung's use case and its `SingleCameraMFNRGraph` (frames from the ZSL buffer; since v3.7.5 the HAL picks how many, as on stock). `camera.device-impl.samsung.so` fills in each stream's type (preview, photo, thumbnail), which that use case needs.
    - When video is being recorded, or it isn't the main rear camera, the Samsung app keeps using the regular path. Other apps are unchanged.
 
 ## Changelog
 
+- **v3.7.5 beta**: GCam (and other apps that request RAW) no longer freezes at 1×. 4K video with correct colors. Zooming while recording no longer jumps back to 1× past 3×. Pro mode: the photo no longer comes out corrupted or crashes the app. Watermark working in Photo and Pro. MFNR lets the HAL choose how many frames to merge (much sharper low-light photos). Samsung dirty-lens warning. **In progress:** backlit HDR like stock.
 - **v3.7.4 beta**: fixed GCam freezing at 1× after using the Samsung camera. Fixed the app crashing when saving with the watermark on (for now the photo saves without the watermark).
 - **v3.7.3 beta**: MFNR now merges 8 frames per shot (was 5), for less noise in low light. The module now patches each ROM's `camera.device-impl` by itself at boot (`dipatch` patcher), so WhatsApp, delivery apps and MFNR work on more phones without waiting for a new release.
 - **v3.7.2 beta**: fixed the front camera and zoom above 2.9× freezing. Samsung's MFNR now only runs on the main rear camera.
