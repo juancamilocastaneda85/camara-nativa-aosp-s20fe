@@ -116,7 +116,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - **Dirty-lens warning**: adds the `libIDDQD` libraries from the stock vendor that the ROM was missing.
 8. **Samsung stabilization (v3.7.6)**:
    - Samsung camera video goes through its VDIS use case (17) again. **Super Steady** uses the ultrawide (camera 2): CHI only lets it take that path when the app requests that mode (`swSuper`), so the front camera and high zoom are unchanged.
-   - Samsung's VDIS writes the image uncompressed, but AOSP's codec (`c2.qti`) requested UBWC-compressed buffers, so the video came out as colored noise. `libqcodec2_v4l2codec.so` is patched so it doesn't request UBWC on the encoder input (`ConsumerUsage::REQUEST_UBWC` = 0). Can be turned off with `setprop persist.camport.noubwc 0`.
+   - Samsung's VDIS writes the image uncompressed, but AOSP's codec (`c2.qti`) requested UBWC-compressed buffers, so the video came out as colored noise. At boot, the module patches **your own ROM's** `libqcodec2_v4l2codec.so` (`c2patch` patcher) so it doesn't request UBWC on the encoder input (`ConsumerUsage::REQUEST_UBWC` = 0). If that isn't possible on some ROM, Samsung stabilization is turned off automatically and video works as in v3.7.5. Can be turned off manually with `setprop persist.camport.noubwc 0`.
 
 ## Changelog
 

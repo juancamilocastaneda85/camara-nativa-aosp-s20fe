@@ -116,7 +116,7 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - **Aviso de lente sucia**: se añaden las librerías `libIDDQD` del vendor stock que faltaban en la ROM.
 8. **Estabilización de Samsung (v3.7.6)**:
    - El video de la app de Samsung vuelve a ir por su usecase de VDIS (17). El **Súper estable** usa el gran angular (cámara 2): CHI lo deja pasar por esa ruta solo cuando la app pide ese modo (`swSuper`), así la frontal y el zoom alto no cambian.
-   - El VDIS de Samsung escribe la imagen sin comprimir, pero el códec de AOSP (`c2.qti`) pedía búferes comprimidos UBWC y el video salía como ruido de colores. Se parchea `libqcodec2_v4l2codec.so` para que no pida UBWC en la entrada del encoder (`ConsumerUsage::REQUEST_UBWC` = 0). Se puede desactivar con `setprop persist.camport.noubwc 0`.
+   - El VDIS de Samsung escribe la imagen sin comprimir, pero el códec de AOSP (`c2.qti`) pedía búferes comprimidos UBWC y el video salía como ruido de colores. Al arrancar, el módulo parchea el `libqcodec2_v4l2codec.so` **de tu propia ROM** (parcheador `c2patch`) para que no pida UBWC en la entrada del encoder (`ConsumerUsage::REQUEST_UBWC` = 0). Si en alguna ROM no se puede, la estabilización de Samsung se desactiva sola y el video sigue como en la v3.7.5. Se puede desactivar a mano con `setprop persist.camport.noubwc 0`.
 
 ## Historial
 
