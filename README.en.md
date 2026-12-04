@@ -108,6 +108,12 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - The app now sends those values as session parameters, and CHI adds them to the session key list (otherwise Android drops them). When `shootingMode` arrives, CHI flags the app as the Samsung camera.
    - Photos then go through Samsung's use case and its `SingleCameraMFNRGraph` (frames from the ZSL buffer; since v3.7.5 the HAL picks how many, as on stock). `camera.device-impl.samsung.so` fills in each stream's type (preview, photo, thumbnail), which that use case needs.
    - When video is being recorded, or it isn't the main rear camera, the Samsung app keeps using the regular path. Other apps are unchanged.
+7. **v3.7.5 fixes**:
+   - **GCam with RAW**: if a session requests a RAW stream, CHI always sends it through the regular path (before, it fell into the Samsung use case, which never fills the RAW stream, and GCam froze at 1×).
+   - **4K video colors**: Android tags video above 1080p as BT.2020 by default even though it's 8-bit SDR, so players oversaturate it. When recording ends, the app rewrites the color tag in the `.mp4` to BT.709.
+   - **Pro mode**: the app only received the luma (Y plane) of the uncompressed photo; it now gets the full YUV image, so Samsung's resizer (Quram) no longer reads past the buffer.
+   - **Watermark**: Samsung's extra-data packing (SEF) and the "non-destructive" copy rely on services AOSP doesn't have (`secmedia`, `/data/sec`) and left the photo at 0 bytes; they're now skipped or redirected to the app's folder. In Photo mode, with the watermark on, the app requests the uncompressed photo so it can draw it.
+   - **Dirty-lens warning**: adds the `libIDDQD` libraries from the stock vendor that the ROM was missing.
 
 ## Changelog
 

@@ -108,6 +108,12 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - La app ahora pasa esos valores como parámetros de sesión, y en CHI se añadieron a la lista de claves de sesión (si no, Android los descarta). Cuando llega `shootingMode`, CHI marca la app como cámara de Samsung.
    - Con eso las fotos van por el usecase de Samsung y su grafo `SingleCameraMFNRGraph` (frames del buffer ZSL; desde la v3.7.5 el número lo decide el HAL, como en stock). En `camera.device-impl.samsung.so` se rellena el tipo de cada stream (vista previa, foto, miniatura) que el usecase necesita.
    - Si hay grabación de video, o no es la cámara trasera principal, la app de Samsung sigue por la ruta normal. Las demás apps no cambian.
+7. **Arreglos de la v3.7.5**:
+   - **GCam con RAW**: si una sesión pide un stream RAW, CHI la manda siempre por la ruta normal (antes caía en el usecase de Samsung, que no llena el RAW, y GCam se congelaba a 1×).
+   - **Colores del video 4K**: Android marca por defecto como BT.2020 el video por encima de 1080p aunque sea SDR de 8 bits, y los reproductores lo saturan. Al terminar de grabar, la app corrige en el `.mp4` la marca de color a BT.709.
+   - **Modo Pro**: la app recibía solo la luminancia (plano Y) de la foto sin comprimir; ahora recibe la imagen YUV completa, y el redimensionado de Samsung (Quram) ya no lee fuera del búfer.
+   - **Marca de agua**: el empaquetado de datos extra de Samsung (SEF) y la copia "no destructiva" dependen de servicios que AOSP no tiene (`secmedia`, `/data/sec`) y dejaban la foto en 0 bytes; se omiten o se redirigen a la carpeta de la app. En modo Foto, con la marca activa, la app pide la foto sin comprimir para poder dibujarla.
+   - **Aviso de lente sucia**: se añaden las librerías `libIDDQD` del vendor stock que faltaban en la ROM.
 
 ## Historial
 
