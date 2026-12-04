@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.7.5 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.7.6 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.7.5_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.7.6_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
@@ -37,7 +37,7 @@ En **[Releases](../../releases/latest)** (última: **v3.7.5 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.5_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.6_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -63,12 +63,12 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Modo Noche**: la cuenta atrás termina y la foto sale iluminada
 - Video 4K con colores correctos (antes salía saturado en la galería y otros reproductores)
 - Zoom mientras grabas: ya no vuelve a 1× al pasar de 3×
+- **Súper estable** (gran angular con estabilización fuerte) y **Estabilización de video (VDIS)** de Samsung, con el video guardado limpio
 - Las fotos guardan la ubicación
 
 **Funciona a medias**
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
 - Single Take, Super Slow-mo, Hyperlapse, Portrait Video
-- **Estabilización de video de Samsung (VDIS/EIS)**: ya se activa, pero el video sale con puntos de colores (el HAL lo entrega en UBWC y el códec no lo entiende), así que por ahora el video usa la ruta normal sin EIS de Samsung
 
 **No funciona todavía**
 - Food
@@ -114,9 +114,13 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
    - **Modo Pro**: la app recibía solo la luminancia (plano Y) de la foto sin comprimir; ahora recibe la imagen YUV completa, y el redimensionado de Samsung (Quram) ya no lee fuera del búfer.
    - **Marca de agua**: el empaquetado de datos extra de Samsung (SEF) y la copia "no destructiva" dependen de servicios que AOSP no tiene (`secmedia`, `/data/sec`) y dejaban la foto en 0 bytes; se omiten o se redirigen a la carpeta de la app. En modo Foto, con la marca activa, la app pide la foto sin comprimir para poder dibujarla.
    - **Aviso de lente sucia**: se añaden las librerías `libIDDQD` del vendor stock que faltaban en la ROM.
+8. **Estabilización de Samsung (v3.7.6)**:
+   - El video de la app de Samsung vuelve a ir por su usecase de VDIS (17). El **Súper estable** usa el gran angular (cámara 2): CHI lo deja pasar por esa ruta solo cuando la app pide ese modo (`swSuper`), así la frontal y el zoom alto no cambian.
+   - El VDIS de Samsung escribe la imagen sin comprimir, pero el códec de AOSP (`c2.qti`) pedía búferes comprimidos UBWC y el video salía como ruido de colores. Se parchea `libqcodec2_v4l2codec.so` para que no pida UBWC en la entrada del encoder (`ConsumerUsage::REQUEST_UBWC` = 0). Se puede desactivar con `setprop persist.camport.noubwc 0`.
 
 ## Historial
 
+- **v3.7.6 beta**: **Súper estable** y **Estabilización de video (VDIS)** de Samsung funcionando, con el video guardado limpio (antes salía con ruido de colores).
 - **v3.7.5 beta**: GCam (y otras apps que piden RAW) ya no se congela a 1×. Video 4K con colores correctos. El zoom grabando ya no vuelve a 1× al pasar de 3×. Modo Pro: la foto ya no sale corrupta ni cierra la app. Marca de agua funcionando en Foto y Pro. El MFNR deja que el HAL elija cuántos frames fusionar (fotos con poca luz bastante más nítidas). Aviso de lente sucia de Samsung. **En desarrollo:** HDR a contraluz como en stock.
 - **v3.7.4 beta**: arreglado que GCam se congelara a 1× después de usar la cámara de Samsung. Arreglado el cierre de la app al guardar con marca de agua (por ahora la foto se guarda sin la marca).
 - **v3.7.3 beta**: el MFNR ahora fusiona 8 frames por foto (antes 5), con menos ruido con poca luz. El módulo parchea solo el `camera.device-impl` de cada ROM al arrancar (parcheador `dipatch`), así WhatsApp, las apps de reparto y el MFNR funcionan en más teléfonos sin esperar una versión nueva.
