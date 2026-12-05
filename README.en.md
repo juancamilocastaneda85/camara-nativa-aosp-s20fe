@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.7.6 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.7.7 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.7.6_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.7.7_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -37,7 +37,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.7.6 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.7.6_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.7.7_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -51,7 +51,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **4K60 in third-party apps**: tested with Open Camera and LMC 8.4
 - Pro, Pro Video, Night
 - Zoom **0.5× / 1× / 3×** (0.5× switches to the ultrawide, 3× to the telephoto) up to **30×**; up to 10× in Pro, flash
-- **Motion Photo** with sound, rear and front: plays in Google Photos
+- **Motion Photo** with sound, rear and front, at any zoom: plays in Google Photos
 - Front camera (without the beauty effect)
 - HEVC codec ("High efficiency video")
 - **Slow motion** at 120 and 240 fps, with live preview and timer while recording
@@ -65,6 +65,9 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Zoom while recording: no longer jumps back to 1× when going past 3×
 - Samsung **Super Steady** (ultrawide with strong stabilization) and **Video stabilization (VDIS)**, with clean saved video
 - Photos are geotagged
+- **Samsung HDR and processing in the app**: with the main camera (1×), in backlit or low-light scenes the app receives 4 uncompressed captures and merges them with ArcSoft HDR, like stock; then it applies Samsung's local tone mapping (LocalTM)
+- **Scene optimizer**: recognizes the scene (food, plants, sky, people…) with Samsung's neural network on the DSP and adjusts the photo. As on stock with this app version, it only shows a button for the night scene; the rest is applied silently
+- Telephoto (3×) at its full **8 MP** resolution (it used to be 1440×1080)
 
 **Partially working**
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
@@ -74,18 +77,24 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Food
 
 **Other known issues**
-- Empty filter thumbnails; Scene optimizer disabled
-- **Backlit HDR (in progress)**: the HAL already takes the extra HDR capture but doesn't merge it like stock yet, so windows and skies blow out more than on stock. Being compared against stock to find what's missing
+- Empty filter thumbnails
+- The scene optimizer is greyed out while Motion Photo is on (same as stock)
+- On stock you can see the photo "smooth out" when you open it (it first saves a quick photo, then the processed one); here the processed photo is saved directly, so there is no visible transition
 - Slight green tint when **starting** a video recording (also in Open Camera); under investigation
 - HDR10+: not supported on the S20 FE (not on stock either)
 - Purple tint in blacks and edges at high frame rates (60 fps, Super Slow-mo; also in GCam): it grows with fps and in low light. Under investigation; likely sensor gain plus lens shading correction. *Auto FPS* drops to 30 fps in the dark
 - ISP turbo clocks are only active while the camera is open, but they run at max in every mode; to be limited to 60 fps only
 
 ### Reporting bugs
-Tell us the mode, camera (rear/front) and what happened, and attach:
-```
-logcat -d -b crash | grep -A10 "FATAL" | tail -12
-```
+Since v3.7.7 the module generates a full report:
+1. Open the camera and repeat what fails (a photo, a video…).
+2. In KernelSU (or Magisk 28+) → Modules → tap the module's **Action** button. If your manager has no such button:
+   ```
+   su -c sh /data/adb/modules/s20fe_samsung_camera/action.sh
+   ```
+3. Send the `camport_informe_<date>.txt` file that appears in **Download**, with your ROM, the mode, the camera (rear/front) and what happened.
+
+The report includes the ROM, the vendor, which parts of the module were applied (`estado.log`), the camera library versions and the errors. That makes it possible to add support for more ROMs and vendors.
 
 ## How it was done (technical summary)
 
@@ -117,9 +126,17 @@ logcat -d -b crash | grep -A10 "FATAL" | tail -12
 8. **Samsung stabilization (v3.7.6)**:
    - Samsung camera video goes through its VDIS use case (17) again. **Super Steady** uses the ultrawide (camera 2): CHI only lets it take that path when the app requests that mode (`swSuper`), so the front camera and high zoom are unchanged.
    - Samsung's VDIS writes the image uncompressed, but AOSP's codec (`c2.qti`) requested UBWC-compressed buffers, so the video came out as colored noise. At boot, the module patches **your own ROM's** `libqcodec2_v4l2codec.so` (`c2patch` patcher) so it doesn't request UBWC on the encoder input (`ConsumerUsage::REQUEST_UBWC` = 0). If that isn't possible on some ROM, Samsung stabilization is turned off automatically and video works as in v3.7.5. Can be turned off manually with `setprop persist.camport.noubwc 0`.
+9. **HDR, scenes and Motion Photo (v3.7.7)**:
+   - **HDR in the app**: on stock, in backlit scenes the app asks the HAL for 4 uncompressed captures and merges them itself (ArcSoft LowLightHDR → Samsung LocalTM → JPEG). The port now enables that path (`PROCESSING_POST`) for the main rear camera. Requesting the quick JPEG together with the uncompressed captures crashed this vendor's CHI, so only the uncompressed ones are requested and the app counters that waited for the JPEG were adjusted (otherwise the thumbnail wouldn't open). The `libLocalTM` libraries from the G780G vendor ship inside the app.
+   - Saving: Samsung's `secmedia` database, the `/data/sec` folder and SEF packing don't exist on AOSP; they're redirected or skipped so the processed photo is saved in full.
+   - **8 MP telephoto**: Samsung's photo size list for the zoom camera had no large sizes; it's now filled in with the standard sizes the HAL advertises.
+   - **Scene optimizer**: uses Samsung's classifier (SNPE on the DSP). Since Android 12 an app can only load the vendor's `libcdsprpc.so` if it declares it in its manifest, and the Samsung camera doesn't, so it failed with SNPE error 908. The app now ships its own copy (`libcdsprpc_system`), the installer copies the SNPE libraries from each phone's vendor into the app folder, and the models (`/vendor/etc/saiv`) are mounted at boot (`setprop persist.camport.saiv 0` disables it). `libDLInterface_aidl` was removed: it looked for a Samsung service (SNAP) that AOSP doesn't have.
+   - **Motion Photo at any zoom**: with the main camera the photo is saved through Samsung's newer path, which asked Samsung's (missing) service for the clip; it now always uses our own composer.
+   - **Report**: the module writes `estado.log` at boot and the Action button generates a report to send.
 
 ## Changelog
 
+- **v3.7.7 beta**: **Backlit HDR like stock** (the app merges 4 captures with ArcSoft and applies Samsung's local tone mapping). **Scene optimizer** working on the DSP. Motion Photo at any zoom. 8 MP telephoto. Module **Action** button that generates a bug report.
 - **v3.7.6 beta**: Samsung **Super Steady** and **Video stabilization (VDIS)** working, with clean saved video (it used to come out as colored noise).
 - **v3.7.5 beta**: GCam (and other apps that request RAW) no longer freezes at 1×. 4K video with correct colors. Zooming while recording no longer jumps back to 1× past 3×. Pro mode: the photo no longer comes out corrupted or crashes the app. Watermark working in Photo and Pro. MFNR lets the HAL choose how many frames to merge (much sharper low-light photos). Samsung dirty-lens warning. **In progress:** backlit HDR like stock.
 - **v3.7.4 beta**: fixed GCam freezing at 1× after using the Samsung camera. Fixed the app crashing when saving with the watermark on (for now the photo saves without the watermark).
