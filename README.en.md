@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.7.7 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.7.8 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.7.7_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.7.8_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -37,7 +37,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.7.7 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.7.7_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.7.8_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -67,11 +67,16 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Photos are geotagged
 - **Samsung HDR and processing in the app**: with the main camera (1×), in backlit or low-light scenes the app receives 4 uncompressed captures and merges them with ArcSoft HDR, like stock; then it applies Samsung's local tone mapping (LocalTM)
 - **Scene optimizer**: recognizes the scene (food, plants, sky, people…) with Samsung's neural network on the DSP and adjusts the photo. As on stock with this app version, it only shows a button for the night scene; the rest is applied silently
-- Telephoto (3×) at its full **8 MP** resolution (it used to be 1440×1080)
+- Telephoto (3×) saved at **12 MP** like stock (the sensor is 8 MP; the app upscales it the same way stock does)
+- **Stock-like JPEG quality (~96)**: the HAL used to compress at 85 and telephoto shots lost detail
+- **Shot suggestions** (composition guide): tells you where to move the phone for a better framing
+- **Zoom minimap** (top right) from 20×
+- The thumbnail shows the latest photo when opening the camera and updates after each shot
 
 **Partially working**
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
 - Single Take, Super Slow-mo, Hyperlapse, Portrait Video
+- **Face beauty** on the front camera (smoothing, face, eyes): tone works, the rest doesn't yet
 
 **Not working yet**
 - Food
@@ -133,9 +138,16 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Scene optimizer**: uses Samsung's classifier (SNPE on the DSP). Since Android 12 an app can only load the vendor's `libcdsprpc.so` if it declares it in its manifest, and the Samsung camera doesn't, so it failed with SNPE error 908. The app now ships its own copy (`libcdsprpc_system`), the installer copies the SNPE libraries from each phone's vendor into the app folder, and the models (`/vendor/etc/saiv`) are mounted at boot (`setprop persist.camport.saiv 0` disables it). `libDLInterface_aidl` was removed: it looked for a Samsung service (SNAP) that AOSP doesn't have.
    - **Motion Photo at any zoom**: with the main camera the photo is saved through Samsung's newer path, which asked Samsung's (missing) service for the clip; it now always uses our own composer.
    - **Report**: the module writes `estado.log` at boot and the Action button generates a report to send.
+10. **Quality and extras (v3.7.8)**:
+   - **JPEG quality**: Samsung's app doesn't set the JPEG quality and the ROM's HAL used 85; the app now requests 96 in all its requests (`setprop persist.camport.jpegq 90` for another value).
+   - **12 MP telephoto**: like stock, the 8 MP telephoto photo is upscaled to 4032×3024 when saved, keeping the EXIF (`setprop persist.camport.upscale 0` to keep 8 MP).
+   - **Shot suggestions**: they use Polarr + Samsung's SNAP service, which AOSP doesn't have. The Polarr libraries (from the G781B) were patched to use `libsnap_vndk` directly (like the scene optimizer), run on CPU (OpenCL failed on GPU) and their models live in `/vendor/etc/saiv`. The face detection they rely on needs `libbeautyshot` and `libface_landmark` from the G781B, included.
+   - **Zoom minimap**: only enabled on the telephoto; on the main camera it clashed with HDR.
+   - **Thumbnail**: the app looked for the latest photo in Samsung's database (`secmedia`), which AOSP doesn't have; it now uses MediaStore.
 
 ## Changelog
 
+- **v3.7.8 beta**: **Stock-like JPEG quality** (96 instead of 85). **12 MP telephoto** like stock. **Shot suggestions** working. **Zoom minimap** without breaking HDR. The thumbnail shows the latest photo on launch.
 - **v3.7.7 beta**: **Backlit HDR like stock** (the app merges 4 captures with ArcSoft and applies Samsung's local tone mapping). **Scene optimizer** working on the DSP. Motion Photo at any zoom. 8 MP telephoto. Module **Action** button that generates a bug report.
 - **v3.7.6 beta**: Samsung **Super Steady** and **Video stabilization (VDIS)** working, with clean saved video (it used to come out as colored noise).
 - **v3.7.5 beta**: GCam (and other apps that request RAW) no longer freezes at 1×. 4K video with correct colors. Zooming while recording no longer jumps back to 1× past 3×. Pro mode: the photo no longer comes out corrupted or crashes the app. Watermark working in Photo and Pro. MFNR lets the HAL choose how many frames to merge (much sharper low-light photos). Samsung dirty-lens warning. **In progress:** backlit HDR like stock.

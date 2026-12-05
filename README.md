@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.7.7 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.7.8 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.7.7_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.7.8_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
@@ -37,7 +37,7 @@ En **[Releases](../../releases/latest)** (última: **v3.7.7 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.7_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.8_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -67,11 +67,16 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - Las fotos guardan la ubicación
 - **HDR y procesado de Samsung en la app**: con la cámara principal (1×), a contraluz o con poca luz la app recibe 4 capturas sin comprimir y las fusiona con el HDR de ArcSoft, como en stock; después aplica el tono local de Samsung (LocalTM)
 - **Optimizador de escenas**: reconoce la escena (comida, plantas, cielo, personas…) con la red neuronal de Samsung en el DSP y ajusta la foto. Como en stock con esta versión de la app, solo muestra botón para la escena de noche; el resto se aplica sin aviso
-- Teleobjetivo (3×) a su resolución completa de **8 MP** (antes 1440×1080)
+- Teleobjetivo (3×) guardado a **12 MP** como en stock (el sensor es de 8 MP; la app lo amplía igual que stock)
+- **Calidad JPEG como stock (~96)**: antes el HAL comprimía a 85 y las fotos del tele perdían detalle
+- **Sugerencias de toma** (guía de composición): te indica hacia dónde mover el teléfono para encuadrar mejor
+- **Minimapa del zoom** (arriba a la derecha) a partir de 20×
+- La miniatura muestra la última foto al abrir la cámara y se actualiza al hacer fotos
 
 **Funciona a medias**
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
 - Single Take, Super Slow-mo, Hyperlapse, Portrait Video
+- **Belleza de la cara** en la frontal (suavizado, rostro, ojos): el tono sí se aplica, el resto todavía no
 
 **No funciona todavía**
 - Food
@@ -133,9 +138,16 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **Optimizador de escenas**: usa el clasificador de Samsung (SNPE en el DSP). Desde Android 12 una app solo puede cargar `libcdsprpc.so` del vendor si la declara en su manifiesto, y la cámara de Samsung no lo hace, así que fallaba con el error 908 de SNPE. Ahora la app lleva su propia copia (`libcdsprpc_system`), el instalador copia las librerías SNPE del vendor de cada teléfono a la carpeta de la app y los modelos (`/vendor/etc/saiv`) se montan al arrancar (`setprop persist.camport.saiv 0` lo desactiva). Se quitó `libDLInterface_aidl`, que buscaba un servicio de Samsung (SNAP) que AOSP no tiene.
    - **Foto en movimiento con cualquier zoom**: con la cámara principal la foto se guarda por la ruta nueva de Samsung, que pedía el clip al servicio de Samsung (no existe); ahora siempre usa el compositor propio.
    - **Informe**: el módulo escribe `estado.log` al arrancar y el botón Acción genera un informe para enviar.
+10. **Calidad y extras (v3.7.8)**:
+   - **Calidad JPEG**: la app de Samsung no fija la calidad del JPEG y el HAL de la ROM usaba 85; ahora la app pide 96 en todas sus peticiones (`setprop persist.camport.jpegq 90` para otro valor).
+   - **Tele a 12 MP**: igual que stock, la foto de 8 MP del tele se amplía a 4032×3024 al guardarla, conservando el EXIF (`setprop persist.camport.upscale 0` para dejar 8 MP).
+   - **Sugerencias de toma**: usan Polarr + el servicio SNAP de Samsung, que AOSP no tiene. Las librerías de Polarr (del G781B) se cambiaron para usar directamente `libsnap_vndk` (como el optimizador de escenas), corren en CPU (en GPU fallaba OpenCL) y sus modelos van en `/vendor/etc/saiv`. La detección de caras que usan necesita `libbeautyshot` y `libface_landmark` del G781B, incluidas.
+   - **Minimapa del zoom**: solo se activa en el teleobjetivo; en la principal chocaba con el HDR.
+   - **Miniatura**: la app buscaba la última foto en la base de datos de Samsung (`secmedia`), que no existe en AOSP; ahora usa MediaStore.
 
 ## Historial
 
+- **v3.7.8 beta**: **Calidad JPEG como stock** (96 en vez de 85). **Teleobjetivo a 12 MP** como stock. **Sugerencias de toma** funcionando. **Minimapa del zoom** sin romper el HDR. La miniatura muestra la última foto al abrir.
 - **v3.7.7 beta**: **HDR a contraluz como en stock** (la app fusiona 4 capturas con ArcSoft y aplica el tono local de Samsung). **Optimizador de escenas** funcionando en el DSP. Foto en movimiento con cualquier zoom. Teleobjetivo a 8 MP. Botón **Acción** del módulo que genera un informe para reportar errores.
 - **v3.7.6 beta**: **Súper estable** y **Estabilización de video (VDIS)** de Samsung funcionando, con el video guardado limpio (antes salía con ruido de colores).
 - **v3.7.5 beta**: GCam (y otras apps que piden RAW) ya no se congela a 1×. Video 4K con colores correctos. El zoom grabando ya no vuelve a 1× al pasar de 3×. Modo Pro: la foto ya no sale corrupta ni cierra la app. Marca de agua funcionando en Foto y Pro. El MFNR deja que el HAL elija cuántos frames fusionar (fotos con poca luz bastante más nítidas). Aviso de lente sucia de Samsung. **En desarrollo:** HDR a contraluz como en stock.
