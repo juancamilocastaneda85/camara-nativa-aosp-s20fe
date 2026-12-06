@@ -150,7 +150,7 @@ The report includes the ROM, the vendor, which parts of the module were applied 
 11. **Lenses and zoom (v3.7.9)**:
    - **Automatic lens switching**: on stock Samsung's HAL does it (logical camera via Unihal); on AOSP the app opens the telephoto as a separate camera, so the app decides using each frame's ISO, focus state and distance. Main → tele only if ISO < 800 and farther than 40 cm; tele → main if the tele ISO reaches 1000 or it can't focus up close for 1.5 s; back to tele after 2 s of good light. On each switch the camera opens at 3× and the zoom ramps up gradually (opening the main camera straight at 6× crashes Qualcomm's HAL). Settings: `persist.camport.autolens 0` (off), `.iso`, `.isot`, `.cm`.
    - **Telephoto zoom**: the initial crop used the total zoom (3× on a lens that is already 3×); it is now divided by 3.
-   - **Front 4K**: the IMX616 sensor gives 3264×1836 at 60 fps and 4K is upscaled, like stock, but `camera.qcom.so` rejected sizes larger than those advertised for the front camera (`CheckValidStreamConfig`); that check was removed.
+   - **Front 4K**: the IMX616 sensor gives 3264×1836 at 60 fps and 4K is upscaled, like stock, but `camera.qcom.so` rejected sizes larger than those advertised for the front camera (`CheckValidStreamConfig`); that check was removed. On other S20 FE AOSP ROMs the module applies it at boot: `bin/qcpatch` finds those instructions in each vendor's `camera.qcom.so` (result in `qcpatch.log`; `setprop persist.camport.fr4k 0` disables it).
    - **Telephoto photo with watermark**: with the watermark on, the app requested an uncompressed photo, which the telephoto doesn't output, so nothing was saved; the telephoto now requests JPEG (no watermark).
 
 ## Changelog
