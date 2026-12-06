@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.7.8 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.7.9 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.7.8_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.7.9_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
@@ -37,7 +37,7 @@ En **[Releases](../../releases/latest)** (última: **v3.7.8 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.8_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.9_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -72,6 +72,9 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Sugerencias de toma** (guía de composición): te indica hacia dónde mover el teléfono para encuadrar mejor
 - **Minimapa del zoom** (arriba a la derecha) a partir de 20×
 - La miniatura muestra la última foto al abrir la cámara y se actualiza al hacer fotos
+- **Cambio automático de lente** como en stock: a 3× o más, con poca luz o muy cerca usa la cámara principal en lugar del tele, y vuelve sola al tele cuando mejora la luz (el zoom se mantiene)
+- **4K 30/60 fps con la cámara frontal**
+- Al pulsar 3× el tele ya se ve a 3× (antes parecía 10× hasta mover el zoom)
 
 **Funciona a medias**
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
@@ -144,9 +147,15 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **Sugerencias de toma**: usan Polarr + el servicio SNAP de Samsung, que AOSP no tiene. Las librerías de Polarr (del G781B) se cambiaron para usar directamente `libsnap_vndk` (como el optimizador de escenas), corren en CPU (en GPU fallaba OpenCL) y sus modelos van en `/vendor/etc/saiv`. La detección de caras que usan necesita `libbeautyshot` y `libface_landmark` del G781B, incluidas.
    - **Minimapa del zoom**: solo se activa en el teleobjetivo; en la principal chocaba con el HDR.
    - **Miniatura**: la app buscaba la última foto en la base de datos de Samsung (`secmedia`), que no existe en AOSP; ahora usa MediaStore.
+11. **Lentes y zoom (v3.7.9)**:
+   - **Cambio automático de lente**: en stock lo hace el HAL de Samsung (cámara lógica con Unihal); en AOSP la app abre el tele como cámara aparte, así que lo decide la app con el ISO, el enfoque y la distancia de cada cuadro. Principal → tele solo si ISO < 800 y a más de 40 cm; tele → principal si el ISO del tele llega a 1000 o no logra enfocar de cerca durante 1,5 s; vuelve al tele tras 2 s de buena luz. Al cambiar abre la cámara a 3× y sube el zoom poco a poco (abrir la principal directamente a 6× tumba el HAL de Qualcomm). Ajustes: `persist.camport.autolens 0` (desactivar), `.iso`, `.isot`, `.cm`.
+   - **Zoom del tele**: el recorte inicial del tele usaba el zoom total (3× sobre un tele que ya es 3×); ahora se divide entre 3.
+   - **4K en la frontal**: el sensor (IMX616) da 3264×1836 a 60 fps y el 4K sale ampliando, como en stock, pero `camera.qcom.so` rechazaba tamaños mayores que los anunciados para la frontal (`CheckValidStreamConfig`); se quitó esa comprobación.
+   - **Foto con el tele y marca de agua**: con marca de agua la app pedía la foto sin comprimir, y el tele no tiene esa salida, así que no se guardaba nada; en el tele se pide JPEG (sin marca de agua).
 
 ## Historial
 
+- **v3.7.9 beta**: **Cambio automático de lente** como en stock (principal ↔ tele según la luz y la distancia). **4K 30/60 con la frontal**. El 3× del tele ya no se ve como 10× al entrar. La foto con el tele se guarda aunque tengas la marca de agua activada.
 - **v3.7.8 beta**: **Calidad JPEG como stock** (96 en vez de 85). **Teleobjetivo a 12 MP** como stock. **Sugerencias de toma** funcionando. **Minimapa del zoom** sin romper el HDR. La miniatura muestra la última foto al abrir.
 - **v3.7.7 beta**: **HDR a contraluz como en stock** (la app fusiona 4 capturas con ArcSoft y aplica el tono local de Samsung). **Optimizador de escenas** funcionando en el DSP. Foto en movimiento con cualquier zoom. Teleobjetivo a 8 MP. Botón **Acción** del módulo que genera un informe para reportar errores.
 - **v3.7.6 beta**: **Súper estable** y **Estabilización de video (VDIS)** de Samsung funcionando, con el video guardado limpio (antes salía con ruido de colores).
