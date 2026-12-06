@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.7.8 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.7.9 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.7.8_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.7.9_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
 
@@ -37,7 +37,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.7.8 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.7.8_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.7.9_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -72,6 +72,9 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Shot suggestions** (composition guide): tells you where to move the phone for a better framing
 - **Zoom minimap** (top right) from 20×
 - The thumbnail shows the latest photo when opening the camera and updates after each shot
+- **Automatic lens switching** like stock: at 3× or more, in low light or very close it uses the main camera instead of the telephoto, and switches back to the telephoto when the light improves (zoom level is kept)
+- **4K 30/60 fps on the front camera**
+- Tapping 3× now really shows 3× on the telephoto (it used to look like 10× until you moved the zoom)
 
 **Partially working**
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
@@ -144,9 +147,15 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Shot suggestions**: they use Polarr + Samsung's SNAP service, which AOSP doesn't have. The Polarr libraries (from the G781B) were patched to use `libsnap_vndk` directly (like the scene optimizer), run on CPU (OpenCL failed on GPU) and their models live in `/vendor/etc/saiv`. The face detection they rely on needs `libbeautyshot` and `libface_landmark` from the G781B, included.
    - **Zoom minimap**: only enabled on the telephoto; on the main camera it clashed with HDR.
    - **Thumbnail**: the app looked for the latest photo in Samsung's database (`secmedia`), which AOSP doesn't have; it now uses MediaStore.
+11. **Lenses and zoom (v3.7.9)**:
+   - **Automatic lens switching**: on stock Samsung's HAL does it (logical camera via Unihal); on AOSP the app opens the telephoto as a separate camera, so the app decides using each frame's ISO, focus state and distance. Main → tele only if ISO < 800 and farther than 40 cm; tele → main if the tele ISO reaches 1000 or it can't focus up close for 1.5 s; back to tele after 2 s of good light. On each switch the camera opens at 3× and the zoom ramps up gradually (opening the main camera straight at 6× crashes Qualcomm's HAL). Settings: `persist.camport.autolens 0` (off), `.iso`, `.isot`, `.cm`.
+   - **Telephoto zoom**: the initial crop used the total zoom (3× on a lens that is already 3×); it is now divided by 3.
+   - **Front 4K**: the IMX616 sensor gives 3264×1836 at 60 fps and 4K is upscaled, like stock, but `camera.qcom.so` rejected sizes larger than those advertised for the front camera (`CheckValidStreamConfig`); that check was removed.
+   - **Telephoto photo with watermark**: with the watermark on, the app requested an uncompressed photo, which the telephoto doesn't output, so nothing was saved; the telephoto now requests JPEG (no watermark).
 
 ## Changelog
 
+- **v3.7.9 beta**: **Automatic lens switching** like stock (main ↔ telephoto depending on light and distance). **Front camera 4K 30/60**. 3× on the telephoto no longer looks like 10× when switching. Telephoto photos are saved even with the watermark enabled.
 - **v3.7.8 beta**: **Stock-like JPEG quality** (96 instead of 85). **12 MP telephoto** like stock. **Shot suggestions** working. **Zoom minimap** without breaking HDR. The thumbnail shows the latest photo on launch.
 - **v3.7.7 beta**: **Backlit HDR like stock** (the app merges 4 captures with ArcSoft and applies Samsung's local tone mapping). **Scene optimizer** working on the DSP. Motion Photo at any zoom. 8 MP telephoto. Module **Action** button that generates a bug report.
 - **v3.7.6 beta**: Samsung **Super Steady** and **Video stabilization (VDIS)** working, with clean saved video (it used to come out as colored noise).
