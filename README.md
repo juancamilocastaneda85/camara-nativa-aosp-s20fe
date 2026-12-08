@@ -4,7 +4,7 @@
 
 > ⚠️ **BETA.** Funciona en el día a día, pero todavía hay modos sin terminar y puede haber errores. Haz copia de seguridad antes de instalar.
 
-Port de la app de cámara de Samsung **One UI (SamsungCamera 13.1)** a una ROM AOSP (**crDroid, Android 16**) en el **Galaxy S20 FE Snapdragon (SM-G781B / r8q)**, usando el HAL de cámara original de Samsung que ya trae el vendor.
+Port de la app de cámara de Samsung **One UI (SamsungCamera 13.1)** a ROMs AOSP (**crDroid Android 16** e **Infinity X Android 17**) en el **Galaxy S20 FE Snapdragon (SM-G781B / r8q)**, usando el HAL de cámara original de Samsung que ya trae el vendor.
 
 Incluye **grabación 4K a 60 fps**, que hasta ahora no funcionaba en ROMs AOSP para este equipo, tanto en la app Samsung como en **apps de terceros** (Open Camera, GCam/LMC) desde la v3.2.
 
@@ -14,18 +14,19 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.7.9 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.1 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.7.9_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.1_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_aod_huella_v1.1.zip` | Módulo aparte: huella con la pantalla apagada o en AOD (sirve en cualquier ROM AOSP del S20 FE) | No |
 | `aospksu_r8q_camport_exp2.zip` | Kernel AospKSU con los cambios para 4K60 (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_patches.zip` | Código fuente de los cambios del kernel (GPL). **No se flashea**, es para desarrolladores | No |
 
 ## Requisitos
 
 - Galaxy S20 FE **Snapdragon** (SM-G781B, r8q)
-- ROM AOSP probada: **crDroid Android 16** (unofficial) con vendor de Samsung
+- ROMs AOSP probadas: **crDroid Android 16** (unofficial) e **Infinity X Android 17**, con vendor de Samsung
 - **KernelSU** + el metamódulo **[meta-overlayfs](https://modules.kernelsu.org/module/meta-overlayfs)** ([GitHub](https://github.com/KernelSU-Modules-Repo/meta-overlayfs)).
   - Tiene que ser **meta-overlayfs**: con otros metamódulos (`magic_mount_rs`, meta-hybrid, mountify, etc.) la cámara no abre o se cierra, porque no pueden crear la carpeta nueva `/system/cameradata`. En el log sale `Feature file is not valid`.
   - KernelSU solo permite un metamódulo: si tienes otro, desinstálalo primero y reinicia.
@@ -37,7 +38,7 @@ En **[Releases](../../releases/latest)** (última: **v3.7.9 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp2.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.7.9_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.1_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -75,14 +76,16 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Cambio automático de lente** como en stock: a 3× o más, con poca luz o muy cerca usa la cámara principal en lugar del tele, y vuelve sola al tele cuando mejora la luz (el zoom se mantiene)
 - **4K 30/60 fps con la cámara frontal**
 - Al pulsar 3× el tele ya se ve a 3× (antes parecía 10× hasta mover el zoom)
+- **Modo Comida** (también en Android 17) y los **filtros** de la cámara
+- **Hyperlapse**: el video sale acelerado y los contadores funcionan
+- Por encima de 10× usa siempre el teleobjetivo
 
 **Funciona a medias**
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
-- Single Take, Super Slow-mo, Hyperlapse, Portrait Video
+- Single Take, Portrait Video
+- Hyperlapse con el modo noche activado: graba a unos 5 fps y se ve a saltos
+- **Súper cámara lenta**: abre pero no termina de grabar (el vendor del G780G no trae la interpolación de Samsung)
 - **Belleza de la cara** en la frontal (suavizado, rostro, ojos): el tono sí se aplica, el resto todavía no
-
-**No funciona todavía**
-- Food
 
 **Otros pendientes**
 - Miniaturas de filtros vacías
@@ -153,8 +156,15 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **4K en la frontal**: el sensor (IMX616) da 3264×1836 a 60 fps y el 4K sale ampliando, como en stock, pero `camera.qcom.so` rechazaba tamaños mayores que los anunciados para la frontal (`CheckValidStreamConfig`); se quitó esa comprobación. En otras ROM AOSP del S20 FE el módulo lo aplica solo al arrancar: `bin/qcpatch` busca esas instrucciones en el `camera.qcom.so` de cada vendor (resultado en `qcpatch.log`; `setprop persist.camport.fr4k 0` lo desactiva).
    - **Foto con el tele y marca de agua**: con marca de agua la app pedía la foto sin comprimir, y el tele no tiene esa salida, así que no se guardaba nada; en el tele se pide JPEG (sin marca de agua).
 
+12. **Android 17 (v3.8.0 / v3.8.1)**:
+   - **Modo Comida y filtros**: `libsecimaging_pdk` (de Android 13) necesita `libheifcapture.so`, que no existe en AOSP, y un constructor de `MediaPlayer` que cambió en Android 14. El módulo lleva un `libheifcapture.so` propio que da lo que falta y se adapta solo a cada versión. En Android 17 el objeto `SurfaceTexture` pasó a ser `LegacySurfaceTexture` y `GraphicBuffer` creció: la librería se parchea para llamar a la clase correcta y reservar más memoria (antes se congelaba o se cerraba al tomar la foto).
+   - **Tono local (LocalTM)**: al terminar cada foto cerraba dos descriptores que nunca llegó a abrir (en Android 17 no hay `/dev/ion`); Android 17 lo trata como error fatal y cerraba la app. Ahora solo los cierra si son válidos (en Android 12–16 no cambia nada).
+   - **Hyperlapse**: el HAL deja pasar unos 2 cuadros por segundo con su hora real; en stock la grabadora de Samsung los re-sella y en AOSP no, así que el video salía a velocidad normal a saltos. Ahora la app reescribe los tiempos del mp4 al terminar (`setprop persist.camport.hyperlapse 0` lo desactiva).
+
 ## Historial
 
+- **v3.8.1 beta**: la app ya no se cierra al terminar las fotos en **Android 17** (tono local de Samsung). Incluye todo lo de la v3.8.0.
+- **v3.8.0 beta**: **Modo Comida** y filtros funcionando (también en Android 17). **Hyperlapse** acelerado, con contadores. Por encima de 10× siempre usa el teleobjetivo.
 - **v3.7.9 beta**: **Cambio automático de lente** como en stock (principal ↔ tele según la luz y la distancia). **4K 30/60 con la frontal**. El 3× del tele ya no se ve como 10× al entrar. La foto con el tele se guarda aunque tengas la marca de agua activada.
 - **v3.7.8 beta**: **Calidad JPEG como stock** (96 en vez de 85). **Teleobjetivo a 12 MP** como stock. **Sugerencias de toma** funcionando. **Minimapa del zoom** sin romper el HDR. La miniatura muestra la última foto al abrir.
 - **v3.7.7 beta**: **HDR a contraluz como en stock** (la app fusiona 4 capturas con ArcSoft y aplica el tono local de Samsung). **Optimizador de escenas** funcionando en el DSP. Foto en movimiento con cualquier zoom. Teleobjetivo a 8 MP. Botón **Acción** del módulo que genera un informe para reportar errores.
