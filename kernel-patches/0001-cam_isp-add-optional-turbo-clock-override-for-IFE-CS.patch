@@ -1,7 +1,7 @@
-From 92e8e493d9467aa8ec4a8f6c5229af8a6079170e Mon Sep 17 00:00:00 2001
-From: camport <camport@local>
-Date: Fri, 27 Nov 2026 22:42:14 -0500
-Subject: [PATCH 1/2] cam_isp: add optional turbo clock override for IFE/CSID
+From f27f1327068f502d931ced46630f0ddb183bb1ac Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:59:02 -0500
+Subject: [PATCH 1/4] cam_isp: add optional turbo clock override for IFE/CSID
  (60fps experiment)
 
 Adds module params cam_ife_force_turbo and cam_csid_force_turbo
@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_0185DWt6esrHxY1ahxLMhMHF
  2 files changed, 25 insertions(+), 1 deletion(-)
 
 diff --git a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c
-index 32bcff69c722..016da35ec368 100644
+index 32bcff69c..016da35ec 100644
 --- a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c
 +++ b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c
 @@ -19,8 +19,13 @@
@@ -50,7 +50,7 @@ index 32bcff69c722..016da35ec368 100644
  	return 0;
  }
 diff --git a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c
-index 7d8e872e77bc..89d1a1355617 100644
+index 7d8e872e7..89d1a1355 100644
 --- a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c
 +++ b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c
 @@ -78,6 +78,10 @@ static int cam_vfe_top_ver3_mux_get_base(struct cam_vfe_top_ver3_priv *top_priv,

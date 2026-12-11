@@ -1,0 +1,122 @@
+From d09d7990e01982949b80d2927822e5bec666dcbd Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:59:02 -0500
+Subject: [PATCH 3/4] cam: modo auto del turbo (2) para IFE/CSID/IPE-BPS: solo
+ sube con carga alta
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_0185DWt3c2ro4PkF3tNxELqe
+---
+ .../icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c        |  7 ++++++-
+ .../isp_hw/ife_csid_hw/cam_ife_csid_core.c    | 21 ++++++++++++-------
+ .../isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c  | 16 +++++++++++---
+ 3 files changed, 33 insertions(+), 11 deletions(-)
+
+diff --git a/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c b/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c
+index 6cf2b5824..0a35bd21d 100644
+--- a/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c
++++ b/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c
+@@ -1369,8 +1369,12 @@ static bool cam_icp_check_bw_update(struct cam_icp_hw_mgr *hw_mgr,
+ }
+ 
+ #include <linux/moduleparam.h>
++/* 0 = off, 1 = siempre turbo, 2 = auto (turbo solo si se pide >= turbo_min) */
+ static uint cam_icp_force_turbo;
+ module_param(cam_icp_force_turbo, uint, 0644);
++/* Hz; por defecto 500 MHz (por encima de svs/475) */
++static uint cam_icp_turbo_min = 500000000;
++module_param(cam_icp_turbo_min, uint, 0644);
+ 
+ static int cam_icp_update_clk_rate(struct cam_icp_hw_mgr *hw_mgr,
+ 	struct cam_icp_hw_ctx_data *ctx_data)
+@@ -1405,7 +1409,8 @@ static int cam_icp_update_clk_rate(struct cam_icp_hw_mgr *hw_mgr,
+ 		id = CAM_ICP_IPE_CMD_UPDATE_CLK;
+ 	}
+ 
+-	if (cam_icp_force_turbo && curr_clk_rate < ICP_CLK_TURBO_HZ)
++	if (cam_icp_force_turbo && curr_clk_rate < ICP_CLK_TURBO_HZ &&
++		(cam_icp_force_turbo == 1 || curr_clk_rate >= cam_icp_turbo_min))
+ 		curr_clk_rate = ICP_CLK_TURBO_HZ;
+ 	CAM_DBG(CAM_PERF, "clk_rate %u for dev_type %d", curr_clk_rate,
+ 		ctx_data->icp_dev_acquire_info->dev_type);
+diff --git a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c
+index 016da35ec..c669d5804 100644
+--- a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c
++++ b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/ife_csid_hw/cam_ife_csid_core.c
+@@ -23,8 +23,12 @@
+ #endif
+ 
+ #include <linux/moduleparam.h>
++/* 0 = off, 1 = siempre turbo, 2 = auto (turbo solo si se pide >= turbo_min) */
+ static uint cam_csid_force_turbo;
+ module_param(cam_csid_force_turbo, uint, 0644);
++/* Hz; 0 = nivel svs_l1 del DT (576 MHz en kona) */
++static ulong cam_csid_turbo_min;
++module_param(cam_csid_turbo_min, ulong, 0644);
+ 
+ /* Timeout value in msec */
+ #define IFE_CSID_TIMEOUT                               1000
+@@ -4089,13 +4093,16 @@ static int cam_ife_csid_set_csid_clock(
+ 	csid_hw->clk_rate = clk_update->clk_rate;
+ 	if (cam_csid_force_turbo) {
+ 		struct cam_hw_soc_info *si = &csid_hw->hw_info->soc_info;
+-		if (si->clk_rate[CAM_TURBO_VOTE][si->src_clk_idx] >
+-			csid_hw->clk_rate)
+-			csid_hw->clk_rate =
+-				si->clk_rate[CAM_TURBO_VOTE][si->src_clk_idx];
+-	}
+-	CAM_INFO(CAM_ISP, "CSID clock rate %llu force=%u", csid_hw->clk_rate,
+-		cam_csid_force_turbo);
++		uint64_t turbo = si->clk_rate[CAM_TURBO_VOTE][si->src_clk_idx];
++		uint64_t min = cam_csid_turbo_min ? cam_csid_turbo_min :
++			si->clk_rate[CAM_SVSL1_VOTE][si->src_clk_idx];
++		bool boost = (cam_csid_force_turbo == 1) ||
++			(min && csid_hw->clk_rate >= min);
++		if (boost && turbo > csid_hw->clk_rate)
++			csid_hw->clk_rate = turbo;
++	}
++	CAM_INFO(CAM_ISP, "CSID clock rate %llu (pedido %llu) force=%u",
++		csid_hw->clk_rate, clk_update->clk_rate, cam_csid_force_turbo);
+ 
+ 	return 0;
+ }
+diff --git a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c
+index 89d1a1355..14a5ccfe8 100644
+--- a/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c
++++ b/techpack/sec-camera/drivers/cam_isp/isp_hw_mgr/isp_hw/vfe_hw/vfe_top/cam_vfe_top_ver3.c
+@@ -79,8 +79,12 @@ static int cam_vfe_top_ver3_mux_get_base(struct cam_vfe_top_ver3_priv *top_priv,
+ }
+ 
+ #include <linux/moduleparam.h>
++/* 0 = off, 1 = siempre turbo, 2 = auto (turbo solo si se pide >= turbo_min) */
+ static uint cam_ife_force_turbo;
+ module_param(cam_ife_force_turbo, uint, 0644);
++/* Hz; 0 = nivel svs_l1 del DT (576 MHz en kona) */
++static ulong cam_ife_turbo_min;
++module_param(cam_ife_turbo_min, ulong, 0644);
+ 
+ static int cam_vfe_top_ver3_set_hw_clk_rate(
+ 	struct cam_vfe_top_ver3_priv *top_priv)
+@@ -99,10 +103,16 @@ static int cam_vfe_top_ver3_set_hw_clk_rate(
+ 		if (top_priv->req_clk_rate[i] > max_clk_rate)
+ 			max_clk_rate = top_priv->req_clk_rate[i];
+ 	}
+-	if (cam_ife_force_turbo &&
+-		soc_info->clk_rate[CAM_TURBO_VOTE][soc_info->src_clk_idx] > max_clk_rate)
+-		max_clk_rate =
++	if (cam_ife_force_turbo) {
++		unsigned long turbo =
+ 			soc_info->clk_rate[CAM_TURBO_VOTE][soc_info->src_clk_idx];
++		unsigned long min = cam_ife_turbo_min ? cam_ife_turbo_min :
++			soc_info->clk_rate[CAM_SVSL1_VOTE][soc_info->src_clk_idx];
++		bool boost = (cam_ife_force_turbo == 1) ||
++			(min && max_clk_rate >= min);
++		if (boost && turbo > max_clk_rate)
++			max_clk_rate = turbo;
++	}
+ 	if (max_clk_rate == top_priv->hw_clk_rate)
+ 		return 0;
+ 
+-- 
+2.43.0
+

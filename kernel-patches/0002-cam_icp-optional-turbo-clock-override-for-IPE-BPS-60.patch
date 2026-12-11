@@ -1,7 +1,7 @@
-From 7d08388bda285b95b7496ec688874b39ecdb48bf Mon Sep 17 00:00:00 2001
-From: camport <camport@local>
-Date: Fri, 27 Nov 2026 23:59:45 -0500
-Subject: [PATCH 2/2] cam_icp: optional turbo clock override for IPE/BPS (60fps
+From 267dcc700f453cc253d142577069621a3b0381b2 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 21:59:02 -0500
+Subject: [PATCH 2/4] cam_icp: optional turbo clock override for IPE/BPS (60fps
  experiment)
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -11,7 +11,7 @@ Claude-Session: https://claude.ai/code/session_0185DWt6esrHxY1ahxLMhMHF
  1 file changed, 6 insertions(+)
 
 diff --git a/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c b/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c
-index 83b88e33a387..6cf2b5824064 100644
+index 83b88e33a..6cf2b5824 100644
 --- a/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c
 +++ b/techpack/sec-camera/drivers/cam_icp/icp_hw/icp_hw_mgr/cam_icp_hw_mgr.c
 @@ -1368,6 +1368,10 @@ static bool cam_icp_check_bw_update(struct cam_icp_hw_mgr *hw_mgr,

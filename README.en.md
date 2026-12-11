@@ -14,14 +14,14 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.1 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.2 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.1_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.2_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `s20fe_aod_huella_v1.1.zip` | Separate module: fingerprint with the screen off or on AOD (works on any S20 FE AOSP ROM) | No |
-| `aospksu_r8q_camport_exp2.zip` | AospKSU kernel with the 4K60 changes (flash in TWRP) | Only for 4K60 |
-| `aospksu_camport_patches.zip` | Source of the kernel changes (GPL). **Not flashable**, for developers | No |
+| `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
+| `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
 
 ## Requirements
 
@@ -37,8 +37,8 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.1 beta**):
 
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
-3. *(For 4K60)* Flash `aospksu_r8q_camport_exp2.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.1_full.zip` → reboot.
+3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.2_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -79,6 +79,10 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Food mode** (also on Android 17) and camera **filters**
 - **Hyperlapse**: the video is sped up and the counters work
 - Above 10× it always uses the telephoto
+- **Sharper photos** on the main camera (1×): without backlight they use the HAL's multi-frame processing (MFNR), at night too; with backlight, the app's HDR
+- **High zoom (10×–30×) with multiple frames**: when shooting with the telephoto, 8 aligned frames are merged, with much less noise (hold the phone still for ~1 s)
+- **FHD 120 fps in Pro Video**
+- **Telephoto in Pro photo** (T button), like other Galaxy phones
 
 **Partially working**
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
@@ -94,7 +98,8 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Slight green tint when **starting** a video recording (also in Open Camera); under investigation
 - HDR10+: not supported on the S20 FE (not on stock either)
 - Purple tint in blacks and edges at high frame rates (60 fps, Super Slow-mo; also in GCam): it grows with fps and in low light. Under investigation; likely sensor gain plus lens shading correction. *Auto FPS* drops to 30 fps in the dark
-- ISP turbo clocks are only active while the camera is open, but they run at max in every mode; to be limited to 60 fps only
+- Telephoto shows a milky haze in dark areas when there is strong light nearby (from 3×; also in GCam, not caused by the port)
+- FHD 120 only in Pro Video: the normal Video mode doesn't support high-speed sessions
 
 ### Reporting bugs
 Since v3.7.7 the module generates a full report:
@@ -112,7 +117,7 @@ The report includes the ROM, the vendor, which parts of the module were applied 
 1. **App**: SamsungCamera APK patched in smali. One UI `Sem*` APIs missing from AOSP were replaced, as were Samsung's `secmedia` database (standard MediaStore is used), native functions relying on Android 13 internals (`Image_getLockedBuffer`), the JPEG SEF block, unavailable post-processing and Samsung-specific MediaRecorder events.
 2. **Camera outputs**: the app requests more outputs than the HAL accepts on AOSP; a filter (`persist.camport.drop`) picks which ones to drop per mode.
 3. **4K60** (three layers):
-   - **Kernel**: the CSID overflowed (`IPP fifo over flow`) with the 4032×3024@60 sensor mode. Module parameters were added to force the IFE/CSID/IPE turbo clock.
+   - **Kernel**: the CSID overflowed (`IPP fifo over flow`) with the 4032×3024@60 sensor mode. Module parameters were added to force the IFE/CSID/IPE turbo clock. Since kernel exp4 there is an automatic mode that uses less power (see item 13).
    - **CamX**: `camxoverridesettings.txt` with `forceDualIFEOn=TRUE` to split the image between both IFEs.
    - **CHI (Samsung)**: when the session was reconfigured to 60 fps, CamX had already switched the video format to UBWC NV12 and `IsMatchingFormat` rejected it, killing the session. A 1-instruction patch in `com.qti.chi.override.so` treats it as a generic format.
 4. **4K60 in third-party apps** (v3.2):
@@ -161,8 +166,16 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Local tone mapping (LocalTM)**: after each photo it closed two file descriptors it never opened (Android 17 has no `/dev/ion`); Android 17 treats that as fatal and killed the app. Now it only closes them if they are valid (no change on Android 12–16).
    - **Hyperlapse**: the HAL passes about 2 frames per second with their real timestamps; on stock Samsung's recorder re-stamps them, AOSP doesn't, so the video played at normal speed and choppy. The app now rewrites the mp4 timestamps when recording ends (`setprop persist.camport.hyperlapse 0` disables it).
 
+13. **Photo quality, zoom and kernel (v3.8.2)**:
+   - **Samsung MFNR on more photos**: the app's HDR path (`PROCESSING_POST`) received **a single frame** when the scene had no backlight, so photos came out soft (especially indoors and at night). Now, when the HAL doesn't propose HDR, the photo goes through the HAL's MFNR (multiple frames); with backlight the app's HDR is still used. `setprop persist.camport.mfnr 0` restores the old behaviour.
+   - **High zoom with multiple frames**: on the telephoto the HAL doesn't run MFNR. When shooting at 10× or more, the app copies 8 preview frames (`PixelCopy`) and a custom native library (`libcamport_tmf.so`) aligns them, drops the ones that moved, averages them weighted by the median (no ghosts or dots), sharpens a little, takes the brightness of the HAL photo and upscales to 12 MP keeping its EXIF. Settings: `persist.camport.tmf 0` (disable), `persist.camport.tmf.zoom` (from which zoom; 10000 = 10×).
+   - **FHD 120 in Pro Video and telephoto in Pro photo**: the entries `BACK_CAMCORDER_RESOLUTION_FEATURE_MAP_1920X1080_120FPS` and `SUPPORT_BACK_TELE_PRO` are added to `camera-feature.xml` (the app already had the code, it just wasn't enabled).
+   - **Real-speed slow motion** (optional): `setprop persist.camport.hfr 120` (or `240`) makes the Slow motion mode record a normal-speed 120/240 fps video.
+   - **Kernel exp4**: the `cam_*_force_turbo` parameters get a mode `2` (automatic), which the module enables. CamX always asks for the minimum IFE clock (350 MHz), even when it can't keep up, so in mode 2 the IFE runs at a 475 MHz floor (`cam_ife_floor`) and, if the CSID overflows, goes to turbo (720 MHz) until the camera is closed. Before, it always ran at 720 MHz. Instructions in [`kernel-patches/README.txt`](kernel-patches/README.txt).
+
 ## Changelog
 
+- **v3.8.2 beta**: **sharper photos** (HAL MFNR when there is no backlight, at night too). **10×–30× zoom with 8 frames**, much less noise. **FHD 120 in Pro Video** and **telephoto in Pro photo**. Kernel **exp4**: new AospKSU base and automatic ISP clock (uses less power).
 - **v3.8.1 beta**: the app no longer crashes after taking photos on **Android 17** (Samsung local tone mapping). Includes everything from v3.8.0.
 - **v3.8.0 beta**: **Food mode** and filters working (also on Android 17). **Hyperlapse** sped up, with counters. Above 10× it always uses the telephoto.
 - **v3.7.9 beta**: **Automatic lens switching** like stock (main ↔ telephoto depending on light and distance). **Front camera 4K 30/60**. 3× on the telephoto no longer looks like 10× when switching. Telephoto photos are saved even with the watermark enabled.
