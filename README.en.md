@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.2 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.3 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.2_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.3_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `s20fe_aod_huella_v1.1.zip` | Separate module: fingerprint with the screen off or on AOD (works on any S20 FE AOSP ROM) | No |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
@@ -38,7 +38,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.2 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.2_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.3_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -81,6 +81,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Above 10× it always uses the telephoto
 - **Sharper photos** on the main camera (1×): without backlight they use the HAL's multi-frame processing (MFNR), at night too; with backlight, the app's HDR
 - **High zoom (10×–30×) with multiple frames**: when shooting with the telephoto, 8 aligned frames are merged, with much less noise (hold the phone still for ~1 s)
+- **UHD (4K) 120 fps in Pro Video** ("UHD 120" button), something Samsung only offers from the S24 Ultra up. It gets hot: meant for short clips
 - **FHD 120 fps in Pro Video**
 - **Telephoto in Pro photo** (T button), like other Galaxy phones
 
@@ -99,7 +100,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - HDR10+: not supported on the S20 FE (not on stock either)
 - Purple tint in blacks and edges at high frame rates (60 fps, Super Slow-mo; also in GCam): it grows with fps and in low light. Under investigation; likely sensor gain plus lens shading correction. *Auto FPS* drops to 30 fps in the dark
 - Telephoto shows a milky haze in dark areas when there is strong light nearby (from 3×; also in GCam, not caused by the port)
-- FHD 120 only in Pro Video: the normal Video mode doesn't support high-speed sessions
+- FHD 120 and UHD 120 only in Pro Video: the normal Video mode doesn't support high-speed sessions
 
 ### Reporting bugs
 Since v3.7.7 the module generates a full report:
@@ -173,8 +174,15 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Real-speed slow motion** (optional): `setprop persist.camport.hfr 120` (or `240`) makes the Slow motion mode record a normal-speed 120/240 fps video.
    - **Kernel exp4**: the `cam_*_force_turbo` parameters get a mode `2` (automatic), which the module enables. CamX always asks for the minimum IFE clock (350 MHz), even when it can't keep up, so in mode 2 the IFE runs at a 475 MHz floor (`cam_ife_floor`) and, if the CSID overflows, goes to turbo (720 MHz) until the camera is closed. Before, it always ran at 720 MHz. Instructions in [`kernel-patches/README.txt`](kernel-patches/README.txt).
 
+14. **UHD 120 fps (v3.8.3)**: the Snapdragon 865 and the main sensor (IMX555, 4032×2268 at 120 fps mode, the same one FHD 120 uses) can record 4K at 120, but no layer offered it:
+   - **HAL (`camera.qcom.so`)**: the high-speed configuration table had no 4K 120 entry; two unused entries (1920×824) were changed to 3840×2160 (30–120 and 120–120). A filter that checks the sensor modes was also dropping it; it got an exception for 3840-wide entries. 720p at 240 fps is no longer advertised so the list stays at 8 entries. Only for the known G780G vendor (`51e295b4`); other vendors stay as before.
+   - **App**: it had no 4K 120 resolution. The internal "21:9 FHD 120" one was reassigned to 3840×2160 at 120 Mbps and placed in the **8K 30** slot of the Pro Video menu (the S20 FE can't record 8K), with its own label ("UHD 120 fps") and an icon built from the pieces of the UHD 60 and FHD 120 ones.
+   - **`camera-feature.xml`**: new entry for that resolution, Pro Video only, with a 4K preview too (a high-speed session requires every output to have the same size).
+   - Measured: ~118–119 real frames per second into the HEVC encoder, 120–140 Mbps. The first ~5 s run at 60–70 while it settles.
+
 ## Changelog
 
+- **v3.8.3 beta**: **UHD (4K) 120 fps in Pro Video**, with its own button. ~118 real fps at 120–140 Mbps. G780G vendor only; on other vendors it does not show up. 720p at 240 fps is no longer advertised to other apps.
 - **v3.8.2 beta**: **sharper photos** (HAL MFNR when there is no backlight, at night too). **10×–30× zoom with 8 frames**, much less noise. **FHD 120 in Pro Video** and **telephoto in Pro photo**. Kernel **exp4**: new AospKSU base and automatic ISP clock (uses less power).
 - **v3.8.1 beta**: the app no longer crashes after taking photos on **Android 17** (Samsung local tone mapping). Includes everything from v3.8.0.
 - **v3.8.0 beta**: **Food mode** and filters working (also on Android 17). **Hyperlapse** sped up, with counters. Above 10× it always uses the telephoto.
