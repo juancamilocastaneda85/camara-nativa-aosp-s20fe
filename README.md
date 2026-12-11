@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.3 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.4 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.3_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.4_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `s20fe_aod_huella_v1.1.zip` | Módulo aparte: huella con la pantalla apagada o en AOD (sirve en cualquier ROM AOSP del S20 FE) | No |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
@@ -38,7 +38,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.3 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.3_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.4_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -180,9 +180,14 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **`camera-feature.xml`**: nueva entrada para esa resolución, solo en Pro Video y con vista previa también en 4K (la sesión de alta velocidad exige que todas las salidas tengan el mismo tamaño).
    - Resultado medido: ~118–119 cuadros por segundo reales al codificador HEVC, 120–140 Mbps. Los primeros ~5 s van a 60–70 mientras se estabiliza.
 
+15. **120 fps estable y autoadaptable (v3.8.4)**:
+   - **FHD/UHD 120 a 30 fps o congelado**: un ajuste heredado del port fijaba el rango de fps de *toda* sesión de alta velocidad en 240 (pensado para Cámara lenta). Con eso el HAL elegía el modo de 240 y la grabación a 120 se atascaba en unos 4 cuadros por segundo. Solo funcionaba si una prop antigua estaba en 120, y cualquier borrado de datos la perdía. Ahora la app decide según el modo: Pro FHD/UHD 120 → 120; Cámara lenta → 240. Ya no depende de ninguna prop ni de la ROM.
+   - **UHD 120 en otros vendors**: `bin/qcpatch` (v2) aplica solo, por firmas, los cambios de `camera.qcom.so`: la tabla de alta velocidad (1920×824 → 3840×2160) y la excepción del filtro de modos del sensor. Cada cambio se aplica solo si su firma aparece exactamente una vez; si no, ese parche no se aplica y el módulo quita el botón UHD 120 para que la app no se congele. Resultado en `qcpatch.log` (`FR4K=` / `UHD120=`).
+
 ## Historial
 
-- **v3.8.3 beta**: **UHD (4K) 120 fps en Pro Video**, con botón propio. ~118 fps reales a 120–140 Mbps. Solo en el vendor G780G; en otros vendors no aparece. Se deja de anunciar 720p a 240 fps a otras apps.
+- **v3.8.4 beta**: **arreglado FHD/UHD 120 que se veía a 30 fps o se congelaba** (pasaba en cualquier ROM). UHD 120 ahora **se adapta solo a otros vendors** (se activa si el parcheador reconoce su `camera.qcom`; si no, el botón no aparece).
+- **v3.8.3 beta**: **UHD (4K) 120 fps en Pro Video**, con botón propio. ~118 fps reales a 120–140 Mbps. Se deja de anunciar 720p a 240 fps a otras apps.
 - **v3.8.2 beta**: **fotos más nítidas** (MFNR del HAL sin contraluz, también de noche). **Zoom 10×–30× con 8 cuadros**, mucho menos ruido. **FHD 120 en Pro Video** y **teleobjetivo en Pro foto**. Kernel **exp4**: base nueva de AospKSU y reloj del ISP en modo automático (gasta menos).
 - **v3.8.1 beta**: la app ya no se cierra al terminar las fotos en **Android 17** (tono local de Samsung). Incluye todo lo de la v3.8.0.
 - **v3.8.0 beta**: **Modo Comida** y filtros funcionando (también en Android 17). **Hyperlapse** acelerado, con contadores. Por encima de 10× siempre usa el teleobjetivo.

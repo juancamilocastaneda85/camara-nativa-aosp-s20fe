@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.3 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.4 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.3_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.4_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `s20fe_aod_huella_v1.1.zip` | Separate module: fingerprint with the screen off or on AOD (works on any S20 FE AOSP ROM) | No |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
@@ -38,7 +38,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.3 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.3_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.4_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -180,9 +180,14 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **`camera-feature.xml`**: new entry for that resolution, Pro Video only, with a 4K preview too (a high-speed session requires every output to have the same size).
    - Measured: ~118–119 real frames per second into the HEVC encoder, 120–140 Mbps. The first ~5 s run at 60–70 while it settles.
 
+15. **Stable, self-adapting 120 fps (v3.8.4)**:
+   - **FHD/UHD 120 at 30 fps or frozen**: a leftover setting from the port fixed the fps range of *every* high-speed session at 240 (meant for Slow motion). The HAL then picked the 240 mode and 120 fps recording stalled at about 4 frames per second. It only worked if an old prop was set to 120, and any data wipe lost it. Now the app decides by mode: Pro FHD/UHD 120 → 120; Slow motion → 240. No prop and no ROM dependency anymore.
+   - **UHD 120 on other vendors**: `bin/qcpatch` (v2) applies the `camera.qcom.so` changes by itself, by signature: the high-speed table (1920×824 → 3840×2160) and the sensor-mode filter exception. Each change is applied only if its signature appears exactly once; otherwise that patch is skipped and the module removes the UHD 120 button so the app doesn't freeze. Result in `qcpatch.log` (`FR4K=` / `UHD120=`).
+
 ## Changelog
 
-- **v3.8.3 beta**: **UHD (4K) 120 fps in Pro Video**, with its own button. ~118 real fps at 120–140 Mbps. G780G vendor only; on other vendors it does not show up. 720p at 240 fps is no longer advertised to other apps.
+- **v3.8.4 beta**: **fixed FHD/UHD 120 looking like 30 fps or freezing** (happened on any ROM). UHD 120 now **adapts itself to other vendors** (enabled when the patcher recognizes their `camera.qcom`; otherwise the button doesn't show up).
+- **v3.8.3 beta**: **UHD (4K) 120 fps in Pro Video**, with its own button. ~118 real fps at 120–140 Mbps. 720p at 240 fps is no longer advertised to other apps.
 - **v3.8.2 beta**: **sharper photos** (HAL MFNR when there is no backlight, at night too). **10×–30× zoom with 8 frames**, much less noise. **FHD 120 in Pro Video** and **telephoto in Pro photo**. Kernel **exp4**: new AospKSU base and automatic ISP clock (uses less power).
 - **v3.8.1 beta**: the app no longer crashes after taking photos on **Android 17** (Samsung local tone mapping). Includes everything from v3.8.0.
 - **v3.8.0 beta**: **Food mode** and filters working (also on Android 17). **Hyperlapse** sped up, with counters. Above 10× it always uses the telephoto.
