@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.4 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.5 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.4_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.5_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `s20fe_aod_huella_v1.1.zip` | Separate module: fingerprint with the screen off or on AOD (works on any S20 FE AOSP ROM) | No |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
@@ -38,7 +38,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.4 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.4_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.5_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -61,7 +61,8 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Watermark** in Photo and Pro modes
 - **Pro mode**: the photo no longer comes out corrupted or crashes the app
 - Samsung **dirty-lens warning**
-- **Night mode**: the countdown finishes and the photo comes out bright
+- **Night mode with Samsung AI**: merges 14 RAW captures with Samsung's neural networks (on the GPU) in about 5–6 s; clean, sharp photo. It can be opened from the scene optimizer's moon icon
+- **Cleaner night shots in Photo mode**: the HAL merges 7 frames with OIS
 - 4K video with correct colors (it used to look oversaturated in the gallery and other players)
 - Zoom while recording: no longer jumps back to 1× when going past 3×
 - Samsung **Super Steady** (ultrawide with strong stabilization) and **Video stabilization (VDIS)**, with clean saved video
@@ -184,8 +185,14 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **FHD/UHD 120 at 30 fps or frozen**: a leftover setting from the port fixed the fps range of *every* high-speed session at 240 (meant for Slow motion). The HAL then picked the 240 mode and 120 fps recording stalled at about 4 frames per second. It only worked if an old prop was set to 120, and any data wipe lost it. Now the app decides by mode: Pro FHD/UHD 120 → 120; Slow motion → 240. No prop and no ROM dependency anymore.
    - **UHD 120 on other vendors**: `bin/qcpatch` (v2) applies the `camera.qcom.so` changes by itself, by signature: the high-speed table (1920×824 → 3840×2160) and the sensor-mode filter exception. Each change is applied only if its signature appears exactly once; otherwise that patch is skipped and the module removes the UHD 120 button so the app doesn't freeze. Result in `qcpatch.log` (`FR4K=` / `UHD120=`).
 
+16. **Night mode with AI and night in Photo mode (v3.8.5)**:
+   - **Night mode**: the app requests 14 RAW captures and processes them with Samsung's chain (MFP30 to merge + SwIsp to denoise). Several pieces were missing: (1) the libraries looked for Samsung's AI service (SNAP), which AOSP doesn't have → they now use the engine directly (`libsnap_vndk`); (2) the engine couldn't find OpenCL (the GPU) from the app → it is loaded through the `sphal` namespace, like Samsung's local tone mapping does; (3) the models were missing (`B2BSFNet` and SwIsp, from the G781B firmware) and the path pointed to a folder that doesn't exist on AOSP; (4) the capture never finished because the HAL doesn't send the shutter signal in this mode → the app sends it once the 14 frames arrive. Result: ~5–6 s and a clean photo.
+   - **Night in Photo mode**: at night the HAL picks a 4-capture "LLHDR", but this vendor's CHI doesn't complete it (single frames, ArcSoft can't merge them, or it crashes). Now, in that case, the photo goes through the HAL's MFNR with OIS (7 frames), which is much cleaner. Daytime backlight still uses the app's HDR. `setprop persist.camport.nightsingle 0` restores the old behaviour.
+   - **120 fps no longer freezes**: this vendor's HAL gets stuck if any setting changes during high-speed recording (tap to focus, EV, zoom). While recording at 120/240 the app no longer sends those changes (they still work before recording). `setprop persist.camport.hsapply 1` restores the old behaviour.
+
 ## Changelog
 
+- **v3.8.5 beta**: **Night mode with Samsung AI** (14 RAW captures, ~5–6 s, clean photo). **Cleaner night shots in Photo mode** (7-frame MFNR with OIS). FHD/UHD 120 and Slow motion **no longer freeze when tapping the screen**, changing EV or zooming while recording.
 - **v3.8.4 beta**: **fixed FHD/UHD 120 looking like 30 fps or freezing** (happened on any ROM). UHD 120 now **adapts itself to other vendors** (enabled when the patcher recognizes their `camera.qcom`; otherwise the button doesn't show up).
 - **v3.8.3 beta**: **UHD (4K) 120 fps in Pro Video**, with its own button. ~118 real fps at 120–140 Mbps. 720p at 240 fps is no longer advertised to other apps.
 - **v3.8.2 beta**: **sharper photos** (HAL MFNR when there is no backlight, at night too). **10×–30× zoom with 8 frames**, much less noise. **FHD 120 in Pro Video** and **telephoto in Pro photo**. Kernel **exp4**: new AospKSU base and automatic ISP clock (uses less power).
