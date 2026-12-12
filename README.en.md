@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.5 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.6 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.5_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.6_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `s20fe_aod_huella_v1.1.zip` | Separate module: fingerprint with the screen off or on AOD (works on any S20 FE AOSP ROM) | No |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
@@ -38,7 +38,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.5 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.5_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.6_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -51,7 +51,9 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Video up to **4K 60 fps** (with the camport kernel), 4K30, FHD
 - **4K60 in third-party apps**: tested with Open Camera and LMC 8.4
 - Pro, Pro Video, Night
-- Zoom **0.5× / 1× / 3×** (0.5× switches to the ultrawide, 3× to the telephoto) up to **30×**; up to 10× in Pro, flash
+- Zoom **0.5× / 1× / 3×** up to **30×**; up to 10× in Pro, flash
+- **Smooth lens switching like stock** (v3.8.6): from 1× to 30× it goes from the main camera to the telephoto without the second and a half of blur it used to have (Samsung's logical camera with ArcSoft SAT). With the **zoom minimap** and zoom lock (the hand icon) from 20×
+- **Samsung super resolution** (v3.8.6): from 1× to 30× the app gets up to 20 full-resolution captures and merges them with ArcSoft super resolution, like stock; at 30× text is clean and readable
 - **Motion Photo** with sound, rear and front, at any zoom: plays in Google Photos
 - Front camera (without the beauty effect)
 - HEVC codec ("High efficiency video")
@@ -87,6 +89,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Telephoto in Pro photo** (T button), like other Galaxy phones
 
 **Partially working**
+- **0.5× in Photo mode** (v3.8.6): the preview works, but taking the photo gives "camera failed". This vendor's CHI can't take ultrawide photos inside the logical camera (which is why Samsung left it disabled on the G780G firmware). 0.5× works in **Pro** and **Video**. To get the old lens switching back (with 0.5× in Photo): `setprop persist.camport.seamless 0` and reboot
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
 - Single Take, Portrait Video
 - Hyperlapse with night mode on: records at about 5 fps and looks choppy
@@ -190,8 +193,16 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Night in Photo mode**: at night the HAL picks a 4-capture "LLHDR", but this vendor's CHI doesn't complete it (single frames, ArcSoft can't merge them, or it crashes). Now, in that case, the photo goes through the HAL's MFNR with OIS (7 frames), which is much cleaner. Daytime backlight still uses the app's HDR. `setprop persist.camport.nightsingle 0` restores the old behaviour.
    - **120 fps no longer freezes**: this vendor's HAL gets stuck if any setting changes during high-speed recording (tap to focus, EV, zoom). While recording at 120/240 the app no longer sends those changes (they still work before recording). `setprop persist.camport.hsapply 1` restores the old behaviour.
 
+17. **Smooth lens switching and super resolution (v3.8.6)**:
+   - **Logical camera**: the CHI has hidden combined cameras (main + ultrawide + tele with ArcSoft SAT, like stock), but the ROM's provider only exposes the individual cameras. The module mounts a patched provider that also exposes **camera 20**, adds the missing ArcSoft zoom translator (`libthirdparty_zoomtranslator_imp.so`) and enables `SUPPORT_SEAMLESS_ZOOM` in `camera-feature.xml`. The app then uses camera 20 in Photo mode, while Pro, 60 fps video and the front camera keep their usual cameras. If your ROM's provider isn't the known one, the module leaves everything as in v3.8.5.
+   - **App changes**: an old port patch turned camera 20 into camera 0 (back when it didn't exist); the session runs at 15–30 fps, because at 7–60 the sensor starts in its 60 fps mode and SAT delivers no image; with camera 20 only the thumbnail output is dropped, because its buffer arrives smaller and crashed the app.
+   - **Minimap**: the `device-impl` patch tagged the small stream (352×288) as a thumbnail and the CHI never filled it (it froze at 20×). It's now tagged as "secondary preview" (also in `bin/dipatch` for other ROMs).
+   - **Super resolution**: with camera 20 at 1× or more, the photo goes through the app's processing (like stock): up to 20 YUV 4032×3024 frames → `ArcSRNode` (ArcSoft SR) → Samsung local tone mapping → JPEG. `setprop persist.camport.proc20 0` switches back to the HAL's direct photo (with the port's own multi-frame fusion from 10×).
+   - **Limit**: ultrawide photos inside the logical camera fail in the CHI (`something wrong in LPM`; skipping that check makes the pipelines cancel the request). `setprop persist.camport.seamless 0` disables everything in this section.
+
 ## Changelog
 
+- **v3.8.6 beta**: **smooth lens switching like stock** (1×–30× without the blur when switching to the tele), **zoom minimap** at 20×, **Samsung super resolution** (much sharper photos at 30×). 0.5× in Photo mode doesn't take photos (use Pro or Video, or `setprop persist.camport.seamless 0`).
 - **v3.8.5 beta**: **Night mode with Samsung AI** (14 RAW captures, ~5–6 s, clean photo). **Cleaner night shots in Photo mode** (7-frame MFNR with OIS). FHD/UHD 120 and Slow motion **no longer freeze when tapping the screen**, changing EV or zooming while recording.
 - **v3.8.4 beta**: **fixed FHD/UHD 120 looking like 30 fps or freezing** (happened on any ROM). UHD 120 now **adapts itself to other vendors** (enabled when the patcher recognizes their `camera.qcom`; otherwise the button doesn't show up).
 - **v3.8.3 beta**: **UHD (4K) 120 fps in Pro Video**, with its own button. ~118 real fps at 120–140 Mbps. 720p at 240 fps is no longer advertised to other apps.

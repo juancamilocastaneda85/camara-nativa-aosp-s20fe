@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.5 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.6 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.5_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.6_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `s20fe_aod_huella_v1.1.zip` | Módulo aparte: huella con la pantalla apagada o en AOD (sirve en cualquier ROM AOSP del S20 FE) | No |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
@@ -38,7 +38,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.5 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.5_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.6_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -51,7 +51,9 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - Video hasta **4K 60 fps** (con el kernel camport), 4K30, FHD
 - **4K60 en apps de terceros**: Open Camera y LMC 8.4 probados
 - Pro, Pro Video, Night
-- Zoom **0.5× / 1× / 3×** (el 0.5× cambia al gran angular, el 3× al teleobjetivo) hasta **30×**; en Pro hasta 10×, flash
+- Zoom **0.5× / 1× / 3×** hasta **30×**; en Pro hasta 10×, flash
+- **Cambio de lente suave como en stock** (v3.8.6): de 1× a 30× pasa de la principal al tele sin el segundo y medio borroso de antes (cámara lógica de Samsung con el SAT de ArcSoft). Con el **minimapa** y el bloqueo de zoom (la mano) a partir de 20×
+- **Superresolución de Samsung** (v3.8.6): de 1× a 30× la app recibe hasta 20 capturas a resolución completa y las fusiona con la superresolución de ArcSoft, como en stock; a 30× el texto se lee limpio
 - **Foto en movimiento** (Motion Photo) con sonido, trasera y frontal, con cualquier zoom: se reproduce en Google Fotos
 - Cámara frontal (sin efecto de belleza)
 - Códec HEVC ("High efficiency video")
@@ -87,6 +89,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Teleobjetivo en Pro foto** (botón T), como en otros Galaxy
 
 **Funciona a medias**
+- **0.5× en modo Foto** (v3.8.6): la vista previa funciona, pero la foto da "camera failed". El CHI de este vendor no permite fotos del gran angular dentro de la cámara lógica (por eso Samsung lo dejó desactivado en el firmware del G780G). En **Pro** y **Video** el 0.5× funciona. Para volver al cambio de lente de antes (con 0.5× en Foto): `setprop persist.camport.seamless 0` y reiniciar
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
 - Single Take, Portrait Video
 - Hyperlapse con el modo noche activado: graba a unos 5 fps y se ve a saltos
@@ -190,8 +193,16 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **Noche en modo Foto**: el HAL decide de noche un "LLHDR" de 4 capturas, pero el CHI de este vendor no lo completa (cuadros sueltos, ArcSoft no los fusiona, o se cae). Ahora, en ese caso, la foto va por el MFNR del HAL con OIS (7 cuadros), que sale mucho más limpia. A contraluz de día sigue el HDR de la app. `setprop persist.camport.nightsingle 0` vuelve a lo anterior.
    - **120 fps sin congelarse**: el HAL de este vendor se atasca si se le cambia cualquier ajuste en plena grabación de alta velocidad (tocar para enfocar, EV, zoom). Mientras graba a 120/240 la app ya no manda esos cambios (antes de grabar sí funcionan). `setprop persist.camport.hsapply 1` vuelve a lo anterior.
 
+17. **Cambio de lente suave y superresolución (v3.8.6)**:
+   - **Cámara lógica**: el CHI tiene cámaras combinadas ocultas (principal + gran angular + tele con el SAT de ArcSoft, como en stock), pero el proveedor de la ROM solo expone las cámaras sueltas. El módulo monta un proveedor parcheado que también expone la **cámara 20**, añade el zoom translator de ArcSoft que faltaba (`libthirdparty_zoomtranslator_imp.so`) y activa `SUPPORT_SEAMLESS_ZOOM` en `camera-feature.xml`. La app usa entonces la cámara 20 en modo Foto, y la Pro, el video a 60 fps y la frontal siguen con sus cámaras de siempre. Si el proveedor de tu ROM no es el conocido, el módulo deja todo como en la v3.8.5.
+   - **Ajustes en la app**: un parche antiguo del port convertía la cámara 20 en la 0 (cuando no existía); la sesión va a 15–30 fps, porque con 7–60 el sensor arranca en el modo de 60 fps y el SAT no entrega imagen; con la cámara 20 solo se quita la miniatura, porque su búfer llega más pequeño y cerraba la app.
+   - **Minimapa**: el parche del `device-impl` marcaba el stream pequeño (352×288) como miniatura y el CHI no lo llenaba (se congelaba a 20×). Ahora va como "vista previa secundaria" (también en `bin/dipatch` para otras ROMs).
+   - **Superresolución**: con la cámara 20 y zoom de 1× o más, la foto va por el procesado de la app (como stock): hasta 20 YUV de 4032×3024 → `ArcSRNode` (ArcSoft SR) → tono local de Samsung → JPEG. `setprop persist.camport.proc20 0` vuelve a la foto directa del HAL (con la fusión multicuadro propia del port a partir de 10×).
+   - **Límite**: la foto del gran angular dentro de la cámara lógica falla en el CHI (`something wrong in LPM`; saltando esa comprobación, las pipelines cancelan la petición). `setprop persist.camport.seamless 0` desactiva todo lo de este punto.
+
 ## Historial
 
+- **v3.8.6 beta**: **cambio de lente suave como en stock** (1×–30× sin el borroso al pasar al tele), **minimapa** a 20×, **superresolución de Samsung** (fotos a 30× mucho más nítidas). El 0.5× en modo Foto no hace fotos (usa Pro o Video, o `setprop persist.camport.seamless 0`).
 - **v3.8.5 beta**: **Modo Noche con IA de Samsung** (14 capturas RAW, ~5–6 s, foto limpia). **Fotos de noche en modo Foto más limpias** (MFNR de 7 cuadros con OIS). FHD/UHD 120 y Cámara lenta **ya no se congelan al tocar la pantalla**, cambiar EV o hacer zoom mientras graban.
 - **v3.8.4 beta**: **arreglado FHD/UHD 120 que se veía a 30 fps o se congelaba** (pasaba en cualquier ROM). UHD 120 ahora **se adapta solo a otros vendors** (se activa si el parcheador reconoce su `camera.qcom`; si no, el botón no aparece).
 - **v3.8.3 beta**: **UHD (4K) 120 fps en Pro Video**, con botón propio. ~118 fps reales a 120–140 Mbps. Se deja de anunciar 720p a 240 fps a otras apps.
