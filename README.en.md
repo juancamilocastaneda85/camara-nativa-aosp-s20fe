@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.7 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.8 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.7_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.8_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `s20fe_aod_huella_v1.1.zip` | Separate module: fingerprint with the screen off or on AOD (works on any S20 FE AOSP ROM) | No |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
@@ -26,7 +26,8 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.7 beta**):
 ## Requirements
 
 - Galaxy S20 FE **Snapdragon** (SM-G781B, r8q)
-- Tested AOSP ROMs: **crDroid Android 16** (unofficial) and **Infinity X Android 17**, with Samsung vendor
+- Tested AOSP ROMs: **crDroid Android 16** (unofficial), **Infinity X Android 17** and **PixelOS Android 17**, with Samsung vendor
+- If the app closes right after opening (or shows no icon and 0 bytes): in KernelSU → Superuser → **com.sec.android.app.camera** profile → turn off **"Umount modules"**
 - **KernelSU** + the **[meta-overlayfs](https://modules.kernelsu.org/module/meta-overlayfs)** metamodule ([GitHub](https://github.com/KernelSU-Modules-Repo/meta-overlayfs)).
   - It has to be **meta-overlayfs**: with other metamodules (`magic_mount_rs`, meta-hybrid, mountify, etc.) the camera won't open or keeps closing, because they can't create the new `/system/cameradata` folder. The log shows `Feature file is not valid`.
   - KernelSU only allows one metamodule: if you have another one, uninstall it first and reboot.
@@ -38,7 +39,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.7 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.7_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.8_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -92,6 +93,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Telephoto in Pro photo** (T button), like other Galaxy phones
 
 **Partially working**
+- **1:1 and Full photo** in the Samsung app, and the minimap in 16:9: they freeze (pending)
 - **0.5× in Photo mode** (v3.8.7): it now takes photos, but switches camera like before (a short cut) instead of a smooth transition, because this vendor's CHI can't take ultrawide photos inside the logical camera. Visual quirk: after going down to 0.5× the button may show "1" while you are at 0.5×; it fixes itself when you tap 1× or go to the tele
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
 - Single Take, Portrait Video
@@ -211,8 +213,13 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Sound and thumbnail**: on AOSP the app never gets the shutter or "photo saved" callbacks it waits for; now the standard Android shutter sound plays when you shoot (`persist.camport.shutter 0` turns it off) and the thumbnail updates by itself after saving.
    - **0.5× in Photo**: when zoom stays below 1× the app switches to the physical ultrawide camera (the same one Pro uses) and goes back to the logical camera at 1×. `setprop persist.camport.uw05 0` disables it.
 
+19. **Third-party apps and other ROMs (v3.8.8)**:
+   - **QR scanners and banking apps**: the `device-impl` patch tags each stream with a type for Samsung's CHI (preview, callback, thumbnail, snapshot). In third-party apps this broke two things: the 640×480 YUV used by scanners (CameraX) was tagged as "thumbnail" and never got frames (camera frozen at 1×), and the compressed (UBWC) preview was tagged as "callback", so the HAL's pet detector read it as YUV and crashed the camera provider. Now a preview without CPU read and the 640×480 YUV stay as in the original; the Samsung app (preview with CPU read, 640×360) is unchanged. `bin/dipatch` applies it on other ROMs too.
+   - **PixelOS and other ROMs**: the app declares 5 required native libraries (`libMyFilterPlugin`, `libexifa`, `libjpega`, `libsecimaging_pdk` and `libagifencoder`). Android only accepts them if they are in a `public.libraries-COMPANY.txt` list; some ROMs don't check and others do (`INSTALL_FAILED_MISSING_SHARED_LIBRARY`: the app shows no icon and 0 bytes). The module now ships those lists and clears the package cache on install.
+
 ## Changelog
 
+- **v3.8.8 beta**: **QR scanners, banking apps and Aperture no longer freeze or crash the camera** at 1×. **Works on PixelOS** and other ROMs that previously left the app uninstalled (no icon, 0 bytes).
 - **v3.8.7 beta**: **blacks and whites like stock**, **night in Photo mode with stock LLHDR** (sharper and cleaner), **0.5× in Photo now takes photos** (switching to the ultrawide), shutter sound, instant thumbnail, Night mode without crashes and no reboots at 30× with low RAM.
 - **v3.8.6 beta**: **smooth lens switching like stock** (1×–30× without the blur when switching to the tele), **zoom minimap** at 20×, **Samsung super resolution** (much sharper photos at 30×). 0.5× in Photo mode doesn't take photos (use Pro or Video, or `setprop persist.camport.seamless 0`).
 - **v3.8.5 beta**: **Night mode with Samsung AI** (14 RAW captures, ~5–6 s, clean photo). **Cleaner night shots in Photo mode** (7-frame MFNR with OIS). FHD/UHD 120 and Slow motion **no longer freeze when tapping the screen**, changing EV or zooming while recording.

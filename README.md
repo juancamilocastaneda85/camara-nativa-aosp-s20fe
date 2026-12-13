@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.7 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.8 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.7_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.8_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `s20fe_aod_huella_v1.1.zip` | Módulo aparte: huella con la pantalla apagada o en AOD (sirve en cualquier ROM AOSP del S20 FE) | No |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
@@ -26,7 +26,8 @@ En **[Releases](../../releases/latest)** (última: **v3.8.7 beta**):
 ## Requisitos
 
 - Galaxy S20 FE **Snapdragon** (SM-G781B, r8q)
-- ROMs AOSP probadas: **crDroid Android 16** (unofficial) e **Infinity X Android 17**, con vendor de Samsung
+- ROMs AOSP probadas: **crDroid Android 16** (unofficial), **Infinity X Android 17** y **PixelOS Android 17**, con vendor de Samsung
+- Si la app se cierra nada más abrirla (o sale sin icono y con 0 bytes): en KernelSU → Superuser → perfil de **com.sec.android.app.camera** → desactiva **"Umount modules"**
 - **KernelSU** + el metamódulo **[meta-overlayfs](https://modules.kernelsu.org/module/meta-overlayfs)** ([GitHub](https://github.com/KernelSU-Modules-Repo/meta-overlayfs)).
   - Tiene que ser **meta-overlayfs**: con otros metamódulos (`magic_mount_rs`, meta-hybrid, mountify, etc.) la cámara no abre o se cierra, porque no pueden crear la carpeta nueva `/system/cameradata`. En el log sale `Feature file is not valid`.
   - KernelSU solo permite un metamódulo: si tienes otro, desinstálalo primero y reinicia.
@@ -38,7 +39,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.7 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.7_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.8_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -92,6 +93,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Teleobjetivo en Pro foto** (botón T), como en otros Galaxy
 
 **Funciona a medias**
+- **Foto 1:1 y Full** de la app Samsung, y el minimapa en 16:9: se congelan (pendiente)
 - **0.5× en modo Foto** (v3.8.7): ya hace fotos, pero cambia de cámara como antes (corte breve) en vez de ir suave, porque el CHI de este vendor no permite fotos del gran angular dentro de la cámara lógica. Detalle visual: tras bajar a 0.5× el botón puede marcar "1" aunque estés en 0.5×; se corrige al tocar 1× o pasar al tele
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
 - Single Take, Portrait Video
@@ -211,8 +213,13 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **Sonido y miniatura**: en AOSP no llega el aviso del obturador ni el de "foto guardada" que esperaba la app; ahora suena el obturador estándar de Android al disparar (`persist.camport.shutter 0` lo apaga) y la miniatura se actualiza sola tras guardar.
    - **0.5× en Foto**: al quedarse el zoom por debajo de 1× la app cambia a la cámara física del gran angular (la misma de Pro) y al volver a 1× regresa a la cámara lógica. `setprop persist.camport.uw05 0` lo desactiva.
 
+19. **Apps de terceros y otras ROMs (v3.8.8)**:
+   - **Escáneres QR y apps de bancos**: el parche del `device-impl` le pone a cada stream un tipo para el CHI de Samsung (vista previa, callback, miniatura, foto). En apps de terceros eso rompía dos cosas: el YUV de 640×480 que usan los escáneres (CameraX) quedaba como "miniatura" y nunca recibía cuadros (la cámara se congelaba a 1×), y la vista previa comprimida (UBWC) quedaba como "callback", así que el detector de mascotas del HAL la leía como YUV y tumbaba el proveedor de cámara. Ahora la vista previa sin lectura por CPU y el YUV de 640×480 se quedan como en el original; la app Samsung (vista previa con lectura por CPU, 640×360) sigue igual. Lo aplica también `bin/dipatch` en otras ROMs.
+   - **PixelOS y otras ROMs**: la app declara 5 librerías nativas obligatorias (`libMyFilterPlugin`, `libexifa`, `libjpega`, `libsecimaging_pdk` y `libagifencoder`). Android solo las acepta si están en una lista `public.libraries-EMPRESA.txt`; algunas ROMs no lo comprueban y otras sí (`INSTALL_FAILED_MISSING_SHARED_LIBRARY`: la app sale sin icono y con 0 bytes). El módulo trae ahora esas listas y borra la caché de paquetes al instalarse.
+
 ## Historial
 
+- **v3.8.8 beta**: **escáneres QR, apps de bancos y Aperture ya no se congelan ni cierran la cámara** en 1×. **Funciona en PixelOS** y otras ROMs que antes dejaban la app sin instalar (sin icono, 0 bytes).
 - **v3.8.7 beta**: **negros y blancos como stock**, **noche en modo Foto con el LLHDR de stock** (más nítida y limpia), **0.5× en Foto ya hace fotos** (cambiando al gran angular), sonido del obturador, miniatura al instante, Modo Noche sin cierres y sin reinicios a 30× con poca RAM.
 - **v3.8.6 beta**: **cambio de lente suave como en stock** (1×–30× sin el borroso al pasar al tele), **minimapa** a 20×, **superresolución de Samsung** (fotos a 30× mucho más nítidas). El 0.5× en modo Foto no hace fotos (usa Pro o Video, o `setprop persist.camport.seamless 0`).
 - **v3.8.5 beta**: **Modo Noche con IA de Samsung** (14 capturas RAW, ~5–6 s, foto limpia). **Fotos de noche en modo Foto más limpias** (MFNR de 7 cuadros con OIS). FHD/UHD 120 y Cámara lenta **ya no se congelan al tocar la pantalla**, cambiar EV o hacer zoom mientras graban.
