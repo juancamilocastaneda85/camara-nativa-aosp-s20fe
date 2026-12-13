@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.6 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.7 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.6_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.7_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `s20fe_aod_huella_v1.1.zip` | Módulo aparte: huella con la pantalla apagada o en AOD (sirve en cualquier ROM AOSP del S20 FE) | No |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
@@ -38,7 +38,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.6 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.6_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.7_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -54,6 +54,9 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - Zoom **0.5× / 1× / 3×** hasta **30×**; en Pro hasta 10×, flash
 - **Cambio de lente suave como en stock** (v3.8.6): de 1× a 30× pasa de la principal al tele sin el segundo y medio borroso de antes (cámara lógica de Samsung con el SAT de ArcSoft). Con el **minimapa** y el bloqueo de zoom (la mano) a partir de 20×
 - **Superresolución de Samsung** (v3.8.6): de 1× a 30× la app recibe hasta 20 capturas a resolución completa y las fusiona con la superresolución de ArcSoft, como en stock; a 30× el texto se lee limpio
+- **Negros y blancos como el stock** (v3.8.7): el tuning del vendor G780G deja los negros grises; al guardar se ajustan para que la foto tenga el mismo contraste que en stock
+- **Noche en modo Foto como el stock** (v3.8.7): 4 capturas fusionadas con el LLHDR de ArcSoft en modo ZSL, igual que One UI; en nuestras pruebas, más nítida y con menos ruido que stock
+- **Sonido del obturador y miniatura al instante** (v3.8.7)
 - **Foto en movimiento** (Motion Photo) con sonido, trasera y frontal, con cualquier zoom: se reproduce en Google Fotos
 - Cámara frontal (sin efecto de belleza)
 - Códec HEVC ("High efficiency video")
@@ -89,7 +92,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Teleobjetivo en Pro foto** (botón T), como en otros Galaxy
 
 **Funciona a medias**
-- **0.5× en modo Foto** (v3.8.6): la vista previa funciona, pero la foto da "camera failed". El CHI de este vendor no permite fotos del gran angular dentro de la cámara lógica (por eso Samsung lo dejó desactivado en el firmware del G780G). En **Pro** y **Video** el 0.5× funciona. Para volver al cambio de lente de antes (con 0.5× en Foto): `setprop persist.camport.seamless 0` y reiniciar
+- **0.5× en modo Foto** (v3.8.7): ya hace fotos, pero cambia de cámara como antes (corte breve) en vez de ir suave, porque el CHI de este vendor no permite fotos del gran angular dentro de la cámara lógica. Detalle visual: tras bajar a 0.5× el botón puede marcar "1" aunque estés en 0.5×; se corrige al tocar 1× o pasar al tele
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
 - Single Take, Portrait Video
 - Hyperlapse con el modo noche activado: graba a unos 5 fps y se ve a saltos
@@ -200,8 +203,17 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **Superresolución**: con la cámara 20 y zoom de 1× o más, la foto va por el procesado de la app (como stock): hasta 20 YUV de 4032×3024 → `ArcSRNode` (ArcSoft SR) → tono local de Samsung → JPEG. `setprop persist.camport.proc20 0` vuelve a la foto directa del HAL (con la fusión multicuadro propia del port a partir de 10×).
    - **Límite**: la foto del gran angular dentro de la cámara lógica falla en el CHI (`something wrong in LPM`; saltando esa comprobación, las pipelines cancelan la petición). `setprop persist.camport.seamless 0` desactiva todo lo de este punto.
 
+18. **Calidad como stock y arreglos (v3.8.7)**:
+   - **Negros/blancos**: midiendo fotos de la misma escena, el ISP del vendor G780G deja el negro en ~14 (stock ~4) y los blancos más bajos. Al guardar cada JPEG se mide la luminancia en una muestra pequeña y se estiran negros y blancos con una matriz de color (límite 1,12×), conservando el EXIF. `setprop persist.camport.blk 0` lo apaga.
+   - **Noche (LLHDR)**: stock fusiona de noche 4 capturas (EV 0/−2/−3/0) con el LLHDR de ArcSoft en modo ZSL. El nodo de la app decide el modo leyendo una pista del HAL que en este vendor llega vacía, así que elegía el modo OIS y fallaba (`res 23`). Ahora se fuerza el modo ZSL (`res 0`, ~1 s). `setprop persist.camport.llzsl 0` vuelve a lo anterior.
+   - **Reinicio a 30×**: la superresolución usa ~1,5 GB de RAM; con poca memoria libre, el sistema se caía (`system_server`, binder `-14`). Ahora, con menos de 1,8 GB libres, esa foto se hace sin superresolución (`persist.camport.srmem`, en MB; 0 = no comprobar).
+   - **Modo Noche** ya no se cierra al procesar (llegaba una captura de más).
+   - **Sonido y miniatura**: en AOSP no llega el aviso del obturador ni el de "foto guardada" que esperaba la app; ahora suena el obturador estándar de Android al disparar (`persist.camport.shutter 0` lo apaga) y la miniatura se actualiza sola tras guardar.
+   - **0.5× en Foto**: al quedarse el zoom por debajo de 1× la app cambia a la cámara física del gran angular (la misma de Pro) y al volver a 1× regresa a la cámara lógica. `setprop persist.camport.uw05 0` lo desactiva.
+
 ## Historial
 
+- **v3.8.7 beta**: **negros y blancos como stock**, **noche en modo Foto con el LLHDR de stock** (más nítida y limpia), **0.5× en Foto ya hace fotos** (cambiando al gran angular), sonido del obturador, miniatura al instante, Modo Noche sin cierres y sin reinicios a 30× con poca RAM.
 - **v3.8.6 beta**: **cambio de lente suave como en stock** (1×–30× sin el borroso al pasar al tele), **minimapa** a 20×, **superresolución de Samsung** (fotos a 30× mucho más nítidas). El 0.5× en modo Foto no hace fotos (usa Pro o Video, o `setprop persist.camport.seamless 0`).
 - **v3.8.5 beta**: **Modo Noche con IA de Samsung** (14 capturas RAW, ~5–6 s, foto limpia). **Fotos de noche en modo Foto más limpias** (MFNR de 7 cuadros con OIS). FHD/UHD 120 y Cámara lenta **ya no se congelan al tocar la pantalla**, cambiar EV o hacer zoom mientras graban.
 - **v3.8.4 beta**: **arreglado FHD/UHD 120 que se veía a 30 fps o se congelaba** (pasaba en cualquier ROM). UHD 120 ahora **se adapta solo a otros vendors** (se activa si el parcheador reconoce su `camera.qcom`; si no, el botón no aparece).

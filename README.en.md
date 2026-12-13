@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.6 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.7 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.6_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.7_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `s20fe_aod_huella_v1.1.zip` | Separate module: fingerprint with the screen off or on AOD (works on any S20 FE AOSP ROM) | No |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
@@ -38,7 +38,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.6 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.6_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.7_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -54,6 +54,9 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - Zoom **0.5× / 1× / 3×** up to **30×**; up to 10× in Pro, flash
 - **Smooth lens switching like stock** (v3.8.6): from 1× to 30× it goes from the main camera to the telephoto without the second and a half of blur it used to have (Samsung's logical camera with ArcSoft SAT). With the **zoom minimap** and zoom lock (the hand icon) from 20×
 - **Samsung super resolution** (v3.8.6): from 1× to 30× the app gets up to 20 full-resolution captures and merges them with ArcSoft super resolution, like stock; at 30× text is clean and readable
+- **Blacks and whites like stock** (v3.8.7): the G780G vendor tuning leaves blacks grey; on save they are adjusted so the photo has the same contrast as stock
+- **Night in Photo mode like stock** (v3.8.7): 4 captures merged with ArcSoft LLHDR in ZSL mode, same as One UI; in our tests sharper and less noisy than stock
+- **Shutter sound and instant thumbnail** (v3.8.7)
 - **Motion Photo** with sound, rear and front, at any zoom: plays in Google Photos
 - Front camera (without the beauty effect)
 - HEVC codec ("High efficiency video")
@@ -89,7 +92,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Telephoto in Pro photo** (T button), like other Galaxy phones
 
 **Partially working**
-- **0.5× in Photo mode** (v3.8.6): the preview works, but taking the photo gives "camera failed". This vendor's CHI can't take ultrawide photos inside the logical camera (which is why Samsung left it disabled on the G780G firmware). 0.5× works in **Pro** and **Video**. To get the old lens switching back (with 0.5× in Photo): `setprop persist.camport.seamless 0` and reboot
+- **0.5× in Photo mode** (v3.8.7): it now takes photos, but switches camera like before (a short cut) instead of a smooth transition, because this vendor's CHI can't take ultrawide photos inside the logical camera. Visual quirk: after going down to 0.5× the button may show "1" while you are at 0.5×; it fixes itself when you tap 1× or go to the tele
 - **Portrait (testing)**: opens and takes the photo with a single camera, but **without blur yet**: Samsung's blur engine needs missing libraries (`libOpenCv.camera.samsung.so`) and is disabled. Samsung's dual-camera portrait uses a combined camera (ID 23) that AOSP does not expose
 - Single Take, Portrait Video
 - Hyperlapse with night mode on: records at about 5 fps and looks choppy
@@ -199,6 +202,14 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Minimap**: the `device-impl` patch tagged the small stream (352×288) as a thumbnail and the CHI never filled it (it froze at 20×). It's now tagged as "secondary preview" (also in `bin/dipatch` for other ROMs).
    - **Super resolution**: with camera 20 at 1× or more, the photo goes through the app's processing (like stock): up to 20 YUV 4032×3024 frames → `ArcSRNode` (ArcSoft SR) → Samsung local tone mapping → JPEG. `setprop persist.camport.proc20 0` switches back to the HAL's direct photo (with the port's own multi-frame fusion from 10×).
    - **Limit**: ultrawide photos inside the logical camera fail in the CHI (`something wrong in LPM`; skipping that check makes the pipelines cancel the request). `setprop persist.camport.seamless 0` disables everything in this section.
+
+18. **Stock-like quality and fixes (v3.8.7)**:
+   - **Blacks/whites**: measuring photos of the same scene, the G780G vendor ISP leaves black at ~14 (stock ~4) and whites lower. On saving each JPEG, luminance is measured on a small sample and blacks/whites are stretched with a color matrix (max 1.12×), keeping the EXIF. `setprop persist.camport.blk 0` turns it off.
+   - **Night (LLHDR)**: at night stock merges 4 captures (EV 0/−2/−3/0) with ArcSoft LLHDR in ZSL mode. The app node picks the mode from a HAL hint that is empty on this vendor, so it chose the OIS mode and failed (`res 23`). ZSL mode is now forced (`res 0`, ~1 s). `setprop persist.camport.llzsl 0` restores the old behaviour.
+   - **Reboot at 30×**: super resolution uses ~1.5 GB of RAM; with little free memory the system crashed (`system_server`, binder `-14`). Now, with less than 1.8 GB free, that photo is taken without super resolution (`persist.camport.srmem`, in MB; 0 = don't check).
+   - **Night mode** no longer closes while processing (an extra capture arrived).
+   - **Sound and thumbnail**: on AOSP the app never gets the shutter or "photo saved" callbacks it waits for; now the standard Android shutter sound plays when you shoot (`persist.camport.shutter 0` turns it off) and the thumbnail updates by itself after saving.
+   - **0.5× in Photo**: when zoom stays below 1× the app switches to the physical ultrawide camera (the same one Pro uses) and goes back to the logical camera at 1×. `setprop persist.camport.uw05 0` disables it.
 
 ## Changelog
 
