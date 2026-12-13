@@ -213,6 +213,7 @@ The report includes the ROM, the vendor, which parts of the module were applied 
 
 ## Changelog
 
+- **v3.8.7 beta**: **blacks and whites like stock**, **night in Photo mode with stock LLHDR** (sharper and cleaner), **0.5× in Photo now takes photos** (switching to the ultrawide), shutter sound, instant thumbnail, Night mode without crashes and no reboots at 30× with low RAM.
 - **v3.8.6 beta**: **smooth lens switching like stock** (1×–30× without the blur when switching to the tele), **zoom minimap** at 20×, **Samsung super resolution** (much sharper photos at 30×). 0.5× in Photo mode doesn't take photos (use Pro or Video, or `setprop persist.camport.seamless 0`).
 - **v3.8.5 beta**: **Night mode with Samsung AI** (14 RAW captures, ~5–6 s, clean photo). **Cleaner night shots in Photo mode** (7-frame MFNR with OIS). FHD/UHD 120 and Slow motion **no longer freeze when tapping the screen**, changing EV or zooming while recording.
 - **v3.8.4 beta**: **fixed FHD/UHD 120 looking like 30 fps or freezing** (happened on any ROM). UHD 120 now **adapts itself to other vendors** (enabled when the patcher recognizes their `camera.qcom`; otherwise the button doesn't show up).
