@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.8 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.10 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.8_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.10_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `s20fe_aod_huella_v1.1.zip` | Módulo aparte: huella con la pantalla apagada o en AOD (sirve en cualquier ROM AOSP del S20 FE) | No |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
@@ -39,7 +39,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.8 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.8_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.10_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -80,7 +80,11 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Sugerencias de toma** (guía de composición): te indica hacia dónde mover el teléfono para encuadrar mejor
 - **Minimapa del zoom** (arriba a la derecha) a partir de 20×
 - La miniatura muestra la última foto al abrir la cámara y se actualiza al hacer fotos
-- **Cambio automático de lente** como en stock: a 3× o más, con poca luz o muy cerca usa la cámara principal en lugar del tele, y vuelve sola al tele cuando mejora la luz (el zoom se mantiene)
+- **Cambio automático de lente** como en stock: a 3× o más, con poca luz o muy cerca usa la cámara principal en lugar del tele, y vuelve sola al tele cuando mejora la luz (el zoom se mantiene). **Se puede apagar** (v3.8.10): Ajustes de la cámara → al final, **"Cambio automático de lente"**; apagado, a 3× o más se queda en el tele
+- **Foto 1:1 y Full**, y el **minimapa en 16:9 y Full** (v3.8.10)
+- **0.5× en Video** a cualquier resolución, sin cierres (v3.8.10)
+- **Escáner de documentos** (v3.8.9): detecta el documento, lo recorta y quita sombras
+- **Sin tinte morado en los negros a 60 fps o más** con poca luz (v3.8.9)
 - **4K 30/60 fps con la cámara frontal**
 - Al pulsar 3× el tele ya se ve a 3× (antes parecía 10× hasta mover el zoom)
 - **Modo Comida** (también en Android 17) y los **filtros** de la cámara
@@ -93,7 +97,6 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Teleobjetivo en Pro foto** (botón T), como en otros Galaxy
 
 **Funciona a medias**
-- **Foto 1:1 y Full** de la app Samsung, y el minimapa en 16:9: se congelan (pendiente)
 - **0.5× en modo Foto** (v3.8.7): ya hace fotos, pero cambia de cámara como antes (corte breve) en vez de ir suave, porque el CHI de este vendor no permite fotos del gran angular dentro de la cámara lógica. Detalle visual: tras bajar a 0.5× el botón puede marcar "1" aunque estés en 0.5×; se corrige al tocar 1× o pasar al tele
 - **Retrato (en pruebas)**: abre y toma la foto con una sola cámara, pero todavía **sin desenfoque**: el motor de desenfoque de Samsung necesita librerías que faltan (`libOpenCv.camera.samsung.so`) y está desactivado. El retrato de dos cámaras de Samsung usa una cámara combinada (ID 23) que AOSP no expone
 - Single Take, Portrait Video
@@ -107,7 +110,6 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - En stock se ve la foto "suavizarse" al abrirla (primero guarda una foto rápida y luego la procesada); aquí se guarda directamente la procesada, por eso no se ve la transición
 - Tinte verdoso leve al **empezar a grabar** video (también en Open Camera); en estudio
 - HDR10+: no soportado en el S20 FE (tampoco en stock)
-- Tinte morado en negros y bordes a fps altos (60 fps, Super Slow-mo; también en GCam): aumenta con los fps y con poca luz. En estudio; probablemente ganancia del sensor y corrección de sombreado de la lente. *Auto FPS* baja a 30 fps en la oscuridad
 - Teleobjetivo con un velo lechoso en zonas oscuras cuando hay luz fuerte cerca (desde 3×; también en GCam, no es del port)
 - FHD 120 y UHD 120 solo en Pro Video: el modo Video normal no admite sesiones de alta velocidad
 
@@ -217,8 +219,15 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **Escáneres QR y apps de bancos**: el parche del `device-impl` le pone a cada stream un tipo para el CHI de Samsung (vista previa, callback, miniatura, foto). En apps de terceros eso rompía dos cosas: el YUV de 640×480 que usan los escáneres (CameraX) quedaba como "miniatura" y nunca recibía cuadros (la cámara se congelaba a 1×), y la vista previa comprimida (UBWC) quedaba como "callback", así que el detector de mascotas del HAL la leía como YUV y tumbaba el proveedor de cámara. Ahora la vista previa sin lectura por CPU y el YUV de 640×480 se quedan como en el original; la app Samsung (vista previa con lectura por CPU, 640×360) sigue igual. Lo aplica también `bin/dipatch` en otras ROMs.
    - **PixelOS y otras ROMs**: la app declara 5 librerías nativas obligatorias (`libMyFilterPlugin`, `libexifa`, `libjpega`, `libsecimaging_pdk` y `libagifencoder`). Android solo las acepta si están en una lista `public.libraries-EMPRESA.txt`; algunas ROMs no lo comprueban y otras sí (`INSTALL_FAILED_MISSING_SHARED_LIBRARY`: la app sale sin icono y con 0 bytes). El módulo trae ahora esas listas y borra la caché de paquetes al instalarse.
 
+20. **1:1, Full, minimapa y salto de lente (v3.8.10)**:
+   - **1:1 / Full / minimapa**: el `device-impl` decide el tipo de cada stream por su tamaño. La segunda foto del 1:1 (2992×2992) quedaba como vista previa, y el minimapa del Full (800×360, un tamaño que la cámara no tiene; Android lo cambia a 720×480) como una segunda vista previa: el gestor multicámara de Samsung no lo reconocía y retenía los búferes (congelado). Nueva tabla de tipos, y la app pide tamaños que existen (vista previa YUV de 1920×864 y minimapa de 640×360 en Full).
+   - **1:1 al disparar**: el tono local de Samsung (LocalTM) pide memoria ION alineada a 64 px cuando el ancho no lo es (3024); en Android 17 no hay ION y la app se cerraba. En 1:1 se omite LocalTM.
+   - **Salto de lente**: lo hace el SAT de ArcSoft del HAL (autofallback). Samsung lo apaga con un parámetro de sesión que Android AOSP descarta; el módulo cambia una instrucción del SAT para que use un valor que la app manda en cada petición, y el interruptor de Ajustes lo controla. `setprop persist.camport.satfb 0` deja el SAT original.
+
 ## Historial
 
+- **v3.8.10 beta**: **foto 1:1 y Full** ya no se congelan (y el 1:1 no se cierra al disparar), **minimapa en 16:9 y Full**, **0.5× en Video** sin cierres, interruptor en Ajustes para el **cambio automático de lente** (el salto del tele a la principal a 3× con poca luz o de cerca).
+- **v3.8.9 beta**: **escáner de documentos** (recorte y quitar sombras), **sin tinte morado en los negros a 60 fps** o más con poca luz, icono de notificación sin cierres.
 - **v3.8.8 beta**: **escáneres QR, apps de bancos y Aperture ya no se congelan ni cierran la cámara** en 1×. **Funciona en PixelOS** y otras ROMs que antes dejaban la app sin instalar (sin icono, 0 bytes).
 - **v3.8.7 beta**: **negros y blancos como stock**, **noche en modo Foto con el LLHDR de stock** (más nítida y limpia), **0.5× en Foto ya hace fotos** (cambiando al gran angular), sonido del obturador, miniatura al instante, Modo Noche sin cierres y sin reinicios a 30× con poca RAM.
 - **v3.8.6 beta**: **cambio de lente suave como en stock** (1×–30× sin el borroso al pasar al tele), **minimapa** a 20×, **superresolución de Samsung** (fotos a 30× mucho más nítidas). El 0.5× en modo Foto no hace fotos (usa Pro o Video, o `setprop persist.camport.seamless 0`).
