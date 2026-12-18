@@ -19,7 +19,6 @@ En **[Releases](../../releases/latest)** (última: **v3.8.10 beta**):
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
 | `s20fe_camera_v3.8.10_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
-| `s20fe_aod_huella_v1.1.zip` | Módulo aparte: huella con la pantalla apagada o en AOD (sirve en cualquier ROM AOSP del S20 FE) | No |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
 
