@@ -22,6 +22,13 @@ En **[Releases](../../releases/latest)** (última: **v3.8.10 beta**):
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
 
+## Módulos extra (aparte, en pruebas)
+
+| Módulo | Qué es |
+|---|---|
+| [Expert RAW](extras/expert-raw/README.md) | Samsung Expert RAW con DNG de 16 bits en las tres cámaras traseras. Necesita este módulo de cámara (v3.8.10+). |
+| [Galería + Remasterizar foto](extras/galeria-remaster/README.md) | Galería de Samsung (port de Ayra Hikari) con Remasterizar imagen funcionando. |
+
 ## Requisitos
 
 - Galaxy S20 FE **Snapdragon** (SM-G781B, r8q)
