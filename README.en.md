@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.10 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.11 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.10_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.11_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
 
@@ -45,7 +45,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.10 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.10_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.11_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -89,6 +89,7 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Automatic lens switching** like stock: at 3× or more, in low light or very close it uses the main camera instead of the telephoto, and switches back to the telephoto when the light improves (zoom level is kept). **Can be turned off** (v3.8.10): camera Settings → at the bottom, **"Cambio automático de lente"** (automatic lens switching); when off, at 3× or more it stays on the telephoto
 - **1:1 and Full photo**, and the **minimap in 16:9 and Full** (v3.8.10)
 - **0.5× in Video** at any resolution, no crashes (v3.8.10)
+- **0.5× in Photo without crashes on phones without logical camera 20** (v3.8.11): on those phones the camera closed when going back from 0.5× to 1× or 3×
 - **Document scanner** (v3.8.9): detects the document, crops it and removes shadows
 - **No purple tint in blacks at 60 fps or more** in low light (v3.8.9)
 - **4K 30/60 fps on the front camera**
@@ -229,9 +230,11 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **1:1 / Full / minimap**: the `device-impl` patch picks each stream's type by its size. The second 1:1 photo stream (2992×2992) was tagged as preview, and the Full minimap (800×360, a size the camera doesn't offer; Android turns it into 720×480) as a second preview: Samsung's multi-camera manager didn't recognize it and held its buffers (freeze). New type table, and the app now asks for sizes that exist (1920×864 YUV preview and 640×360 minimap in Full).
    - **1:1 crash on capture**: Samsung's local tone mapping (LocalTM) allocates 64-px-aligned ION memory when the width isn't aligned (3024); Android 17 has no ION, so the app crashed. LocalTM is skipped in 1:1.
    - **Lens jump**: it's done by ArcSoft's SAT in the HAL (autofallback). Samsung disables it with a session parameter that AOSP Android drops; the module changes one SAT instruction so it uses a value the app sends with every request, controlled by the Settings switch. `setprop persist.camport.satfb 0` keeps the original SAT.
+21. **0.5× in Photo without logical camera 20 (v3.8.11)**: smooth lens switching uses a logical camera (ID 20) that the module can only create with the known camera provider. With other providers (another vendor or version) camera 20 does not exist and the module keeps the original lens switching, but when going back from 0.5× the app still asked for camera 20 and crashed (`There is no capability for : 20`). Now the app only goes through camera 20 when smooth lens switching is on, and the module also turns that step off at boot (`persist.camport.uw05 0`, in memory only) when there is no camera 20.
 
 ## Changelog
 
+- **v3.8.11 beta**: **0.5× in Photo without crashes** on phones without logical camera 20 (the app closed when going back from 0.5× to 1× or 3×).
 - **v3.8.10 beta**: **1:1 and Full photo** no longer freeze (and 1:1 no longer crashes on capture), **minimap in 16:9 and Full**, **0.5× in Video** without crashes, Settings switch for **automatic lens switching** (the telephoto → main jump at 3× in low light or up close).
 - **v3.8.9 beta**: **document scanner** (crop and shadow removal), **no purple tint in blacks at 60 fps** or more in low light, notification icon without crashes.
 - **v3.8.8 beta**: **QR scanners, banking apps and Aperture no longer freeze or crash the camera** at 1×. **Works on PixelOS** and other ROMs that previously left the app uninstalled (no icon, 0 bytes).

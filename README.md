@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.10 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.11 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.10_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.11_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
 
@@ -45,7 +45,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.10 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.10_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.11_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -89,6 +89,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Cambio automático de lente** como en stock: a 3× o más, con poca luz o muy cerca usa la cámara principal en lugar del tele, y vuelve sola al tele cuando mejora la luz (el zoom se mantiene). **Se puede apagar** (v3.8.10): Ajustes de la cámara → al final, **"Cambio automático de lente"**; apagado, a 3× o más se queda en el tele
 - **Foto 1:1 y Full**, y el **minimapa en 16:9 y Full** (v3.8.10)
 - **0.5× en Video** a cualquier resolución, sin cierres (v3.8.10)
+- **0.5× en Foto sin cierres en teléfonos sin cámara lógica 20** (v3.8.11): en esos teléfonos la cámara se cerraba al volver de 0.5× a 1× o 3×
 - **Escáner de documentos** (v3.8.9): detecta el documento, lo recorta y quita sombras
 - **Sin tinte morado en los negros a 60 fps o más** con poca luz (v3.8.9)
 - **4K 30/60 fps con la cámara frontal**
@@ -229,9 +230,11 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **1:1 / Full / minimapa**: el `device-impl` decide el tipo de cada stream por su tamaño. La segunda foto del 1:1 (2992×2992) quedaba como vista previa, y el minimapa del Full (800×360, un tamaño que la cámara no tiene; Android lo cambia a 720×480) como una segunda vista previa: el gestor multicámara de Samsung no lo reconocía y retenía los búferes (congelado). Nueva tabla de tipos, y la app pide tamaños que existen (vista previa YUV de 1920×864 y minimapa de 640×360 en Full).
    - **1:1 al disparar**: el tono local de Samsung (LocalTM) pide memoria ION alineada a 64 px cuando el ancho no lo es (3024); en Android 17 no hay ION y la app se cerraba. En 1:1 se omite LocalTM.
    - **Salto de lente**: lo hace el SAT de ArcSoft del HAL (autofallback). Samsung lo apaga con un parámetro de sesión que Android AOSP descarta; el módulo cambia una instrucción del SAT para que use un valor que la app manda en cada petición, y el interruptor de Ajustes lo controla. `setprop persist.camport.satfb 0` deja el SAT original.
+21. **0.5× en Foto sin cámara lógica 20 (v3.8.11)**: el cambio de lente suave usa una cámara lógica (la 20) que el módulo solo puede crear con el proveedor de cámara conocido. Con otros proveedores (otro vendor o versión) la 20 no existe y el módulo deja el cambio de lente original, pero al volver de 0.5× la app seguía pidiendo la 20 y se cerraba (`There is no capability for : 20`). Ahora la app solo pasa por la 20 si el cambio de lente suave está activo, y además el módulo apaga ese paso al arrancar (`persist.camport.uw05 0`, solo en memoria) cuando no hay cámara 20.
 
 ## Historial
 
+- **v3.8.11 beta**: **0.5× en Foto sin cierres** en teléfonos sin cámara lógica 20 (la app se cerraba al volver de 0.5× a 1× o 3×).
 - **v3.8.10 beta**: **foto 1:1 y Full** ya no se congelan (y el 1:1 no se cierra al disparar), **minimapa en 16:9 y Full**, **0.5× en Video** sin cierres, interruptor en Ajustes para el **cambio automático de lente** (el salto del tele a la principal a 3× con poca luz o de cerca).
 - **v3.8.9 beta**: **escáner de documentos** (recorte y quitar sombras), **sin tinte morado en los negros a 60 fps** o más con poca luz, icono de notificación sin cierres.
 - **v3.8.8 beta**: **escáneres QR, apps de bancos y Aperture ya no se congelan ni cierran la cámara** en 1×. **Funciona en PixelOS** y otras ROMs que antes dejaban la app sin instalar (sin icono, 0 bytes).
