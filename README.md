@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.11 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.12 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.11_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.12_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
 
@@ -45,7 +45,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.11 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.11_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.12_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -89,6 +89,7 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Cambio automático de lente** como en stock: a 3× o más, con poca luz o muy cerca usa la cámara principal en lugar del tele, y vuelve sola al tele cuando mejora la luz (el zoom se mantiene). **Se puede apagar** (v3.8.10): Ajustes de la cámara → al final, **"Cambio automático de lente"**; apagado, a 3× o más se queda en el tele
 - **Foto 1:1 y Full**, y el **minimapa en 16:9 y Full** (v3.8.10)
 - **0.5× en Video** a cualquier resolución, sin cierres (v3.8.10)
+- **PixelOS / Android 17 (CP4A)** (v3.8.12): vista previa de Foto sin parpadeo negro, el menú de resolución de video ya no se congela, la cámara lenta guarda sin cerrarse, cambio de lente suave también con el proveedor de cámara de PixelOS
 - **0.5× en Foto sin cierres en teléfonos sin cámara lógica 20** (v3.8.11): en esos teléfonos la cámara se cerraba al volver de 0.5× a 1× o 3×
 - **Escáner de documentos** (v3.8.9): detecta el documento, lo recorta y quita sombras
 - **Sin tinte morado en los negros a 60 fps o más** con poca luz (v3.8.9)
@@ -231,9 +232,16 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **1:1 al disparar**: el tono local de Samsung (LocalTM) pide memoria ION alineada a 64 px cuando el ancho no lo es (3024); en Android 17 no hay ION y la app se cerraba. En 1:1 se omite LocalTM.
    - **Salto de lente**: lo hace el SAT de ArcSoft del HAL (autofallback). Samsung lo apaga con un parámetro de sesión que Android AOSP descarta; el módulo cambia una instrucción del SAT para que use un valor que la app manda en cada petición, y el interruptor de Ajustes lo controla. `setprop persist.camport.satfb 0` deja el SAT original.
 21. **0.5× en Foto sin cámara lógica 20 (v3.8.11)**: el cambio de lente suave usa una cámara lógica (la 20) que el módulo solo puede crear con el proveedor de cámara conocido. Con otros proveedores (otro vendor o versión) la 20 no existe y el módulo deja el cambio de lente original, pero al volver de 0.5× la app seguía pidiendo la 20 y se cerraba (`There is no capability for : 20`). Ahora la app solo pasa por la 20 si el cambio de lente suave está activo, y además el módulo apaga ese paso al arrancar (`persist.camport.uw05 0`, solo en memoria) cuando no hay cámara 20.
+22. **PixelOS (v3.8.12)**, probado en PixelOS r8q 17.2 (Android 17, CP4A):
+   - **Parpadeo negro en Foto**: la app copiaba por CPU cada cuadro de la vista previa a la pantalla, a la vez que el HAL pintaba en la misma superficie. SurfaceFlinger tapa en negro los búferes de la CPU que la GPU no puede leer, y los dos se alternaban. Ahora, si el HAL ya pinta la pantalla, la app no copia (la foto con movimiento sigue recibiendo los cuadros). `setprop persist.camport.cpuprev 1` = comportamiento anterior.
+   - **Menú de resolución congelado**: al cambiar de resolución o de modo, la app hace una captura de la vista previa para la animación. En esta ROM esa captura siempre falla y la animación no terminaba nunca, así que todo cambio quedaba bloqueado. Ahora, si falla, sigue con una imagen negra.
+   - **Cámara lenta**: al guardar, la app usa `libSEF.quram.so` (metadatos de Samsung), que no existe fuera de One UI. El módulo la incluye (de stock).
+   - **Cambio de lente suave**: el proveedor de cámara de PixelOS es otra compilación; el módulo trae su versión parcheada (misma modificación: expone la cámara lógica 20). Además, la lista de apps con acceso a cámaras ocultas (`vendor.camera.aux.packagelist`) no puede pasar de 91 caracteres y PixelOS ya la trae casi llena: el módulo quita las primeras entradas hasta que quepa la cámara de Samsung.
+   - **Modo Comida**: ya no pide la cámara 20 si no existe. Sigue sin funcionar en PixelOS (falta una función del sistema que usa la librería de efectos de Samsung); pendiente.
 
 ## Historial
 
+- **v3.8.12 beta**: **PixelOS**: vista previa sin parpadeo, menú de resolución sin congelarse, cámara lenta sin cierres al guardar, cambio de lente suave con el proveedor de PixelOS.
 - **v3.8.11 beta**: **0.5× en Foto sin cierres** en teléfonos sin cámara lógica 20 (la app se cerraba al volver de 0.5× a 1× o 3×).
 - **v3.8.10 beta**: **foto 1:1 y Full** ya no se congelan (y el 1:1 no se cierra al disparar), **minimapa en 16:9 y Full**, **0.5× en Video** sin cierres, interruptor en Ajustes para el **cambio automático de lente** (el salto del tele a la principal a 3× con poca luz o de cerca).
 - **v3.8.9 beta**: **escáner de documentos** (recorte y quitar sombras), **sin tinte morado en los negros a 60 fps** o más con poca luz, icono de notificación sin cierres.
