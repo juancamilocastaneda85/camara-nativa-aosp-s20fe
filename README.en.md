@@ -14,11 +14,11 @@ By **Claude & juankyman22**.
 
 ## Downloads
 
-From **[Releases](../../releases/latest)** (latest: **v3.8.12 beta**):
+From **[Releases](../../releases/latest)** (latest: **v3.8.13 beta**):
 
 | File | What it is | Required? |
 |---|---|---|
-| `s20fe_camera_v3.8.12_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
+| `s20fe_camera_v3.8.13_full.zip` | All-in-one KernelSU module (app, libraries, cameradata, 4K60 settings) | Yes |
 | `aospksu_r8q_camport_exp4.zip` | AospKSU kernel (Dec 6 base) with the 4K60 changes and a power-saving ISP clock (flash in TWRP) | Only for 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Source of the kernel changes (GPL), also in [`kernel-patches/`](kernel-patches). **Not flashable**, for developers | No |
 
@@ -45,7 +45,7 @@ From **[Releases](../../releases/latest)** (latest: **v3.8.12 beta**):
 1. Install **meta-overlayfs** in KernelSU (removing any other metamodule) → reboot.
 2. **Backup**: in TWRP → Backup → select **Boot** and **DTBO**.
 3. *(For 4K60)* Flash `aospksu_r8q_camport_exp4.zip` in TWRP → reboot.
-4. KernelSU → Modules → install `s20fe_camera_v3.8.12_full.zip` → reboot.
+4. KernelSU → Modules → install `s20fe_camera_v3.8.13_full.zip` → reboot.
 5. Open the **Camera** app (`com.sec.android.app.camera`).
 
 To revert: uninstall the module and restore Boot and DTBO from TWRP.
@@ -89,6 +89,9 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - **Automatic lens switching** like stock: at 3× or more, in low light or very close it uses the main camera instead of the telephoto, and switches back to the telephoto when the light improves (zoom level is kept). **Can be turned off** (v3.8.10): camera Settings → at the bottom, **"Cambio automático de lente"** (automatic lens switching); when off, at 3× or more it stays on the telephoto
 - **1:1 and Full photo**, and the **minimap in 16:9 and Full** (v3.8.10)
 - **0.5× in Video** at any resolution, no crashes (v3.8.10)
+- **HDR10+ video** (v3.8.13): 4K at 30 fps with the rear camera (Camera settings → Advanced video options → **"HDR10+ videos"**). It records HDR10 (10-bit, BT.2020, PQ) and when you stop, the app measures every frame and adds HDR10+ dynamic metadata (SMPTE ST 2094-40) without re-encoding. Stock doesn't offer it. It is HDR10+ technically, without official certification or logo
+- **Smoother recording** (v3.8.13): while recording, the module gives the camera service more CPU priority (needs a kernel with schedtune; otherwise it does nothing). In 4K30 HDR dropped frames go from up to 21 % to almost 0
+- **Wide-angle selfie** (v3.8.13): the front camera's wide button no longer crashes the app and the photo is saved; **Effects** (filters, face, tone) don't crash it either
 - **PixelOS / Android 17 (CP4A)** (v3.8.12): Photo preview without black flicker, the video resolution menu no longer freezes, slow motion saves without crashing, smooth lens switching also with the PixelOS camera provider
 - **0.5× in Photo without crashes on phones without logical camera 20** (v3.8.11): on those phones the camera closed when going back from 0.5× to 1× or 3×
 - **Document scanner** (v3.8.9): detects the document, crops it and removes shadows
@@ -117,7 +120,8 @@ To revert: uninstall the module and restore Boot and DTBO from TWRP.
 - The scene optimizer is greyed out while Motion Photo is on (same as stock)
 - On stock you can see the photo "smooth out" when you open it (it first saves a quick photo, then the processed one); here the processed photo is saved directly, so there is no visible transition
 - Slight green tint when **starting** a video recording (also in Open Camera); under investigation
-- HDR10+: not supported on the S20 FE (not on stock either)
+- HDR10+ untested in FHD 30, Pro Video, 0.5×/3×, multi-minute clips and on a real HDR10+ TV
+- Face shape correction in the wide-angle selfie: disabled (with it the photo had a green band at the top)
 - Telephoto shows a milky haze in dark areas when there is strong light nearby (from 3×; also in GCam, not caused by the port)
 - FHD 120 and UHD 120 only in Pro Video: the normal Video mode doesn't support high-speed sessions
 
@@ -239,8 +243,20 @@ The report includes the ROM, the vendor, which parts of the module were applied 
    - **Smooth lens switching**: the PixelOS camera provider is a different build; the module ships its patched version (same change: it exposes logical camera 20). Also, the list of apps allowed to use hidden cameras (`vendor.camera.aux.packagelist`) can't exceed 91 characters and PixelOS already fills most of it: the module drops the first entries until the Samsung camera fits.
    - **Food mode**: no longer asks for camera 20 when it doesn't exist. Still not working on PixelOS (a system function used by Samsung's effects library is missing); pending.
 
+23. **HDR10+ video (v3.8.13)**:
+   - **Recording HDR10**: stock has no option for it, but the HAL has the pipeline. The module enables `SUPPORT_HDR10_PLUS_RECORDING` in `camera-feature.xml`, adds the `recordingDrMode` session key to the ones the CHI accepts (AOSP drops keys that aren't listed), and the app sets it to 1, asks for the HEVC Main10 HDR10 profile and fixes the file tags (PQ curve; the codec writes the mastering SEI primaries in RGB order instead of GBR).
+   - **Turning it into HDR10+**: after recording, the app decodes the video and measures every frame on the GPU (compute shader, all pixels): max of R, G and B, maxRGB average and percentiles. With that it writes one SMPTE ST 2094-40 SEI per frame and the real MaxCLL/MaxFALL, without re-encoding: picture, audio and timing don't change. It runs at about 65 frames per second (60 s of 4K in about 30 s). It can't be done on the CPU: the Qualcomm decoder only outputs the 10 bits compressed (TP10 UBWC) and the CPU reads zeros.
+   - It is a safe queue: if the app dies halfway, it finishes when the camera is opened again; if it fails twice, the video stays HDR10. Pressing record stops the conversion so it doesn't slow down the new video.
+   - **Dropped frames**: the stabiliser couldn't keep up for lack of CPU. `impulso.sh` raises the camera provider's priority (`schedtune.boost` 30) only while recording.
+   - `setprop persist.camport.hdr10plus 0` = stays HDR10; `persist.camport.hdr10 0` = no HDR; `persist.camport.boost 0` = no boost.
+24. **Wide-angle selfie and effects (v3.8.13)**, reported on PixelOS:
+   - The app ships an empty version of Samsung's filter manager, but it asks for the `secimaging` library and the module installs the stock one, which takes priority. That class registers with Samsung's filter provider, which doesn't exist on AOSP, and on Android 14 or newer that throws: the app closed when tapping the front wide-angle button. The module now ships `secimaging.jar` with that registration guarded, plus `libsccore.so` (from stock), which the effects library needs.
+   - After that the wide-angle photo wasn't saved: the app asked for the 3648×2736 stream, which the module removes on the front camera because the HAL doesn't accept more outputs. It now uses the 2944×2208 one, the same as when the app opens already in wide angle (the photo is still wider). `setprop persist.camport.dfov 0` = original.
+   - **Self-adapting**: if the ROM already declares any of Samsung's Java libraries, the module uses the ROM's instead of declaring it twice; if the ROM ships the same jar, it uses the ROM's (except stock `secimaging.jar` without the fix, which is replaced by the fixed one).
+
 ## Changelog
 
+- **v3.8.13 beta**: **HDR10+ video** (4K30, rear) and smoother recording; **wide-angle selfie** and **Effects** without crashes; the module adapts to ROMs that already ship Samsung's libraries.
 - **v3.8.12 beta**: **PixelOS**: preview without flicker, resolution menu no longer freezes, slow motion no longer crashes when saving, smooth lens switching with the PixelOS provider.
 - **v3.8.11 beta**: **0.5× in Photo without crashes** on phones without logical camera 20 (the app closed when going back from 0.5× to 1× or 3×).
 - **v3.8.10 beta**: **1:1 and Full photo** no longer freeze (and 1:1 no longer crashes on capture), **minimap in 16:9 and Full**, **0.5× in Video** without crashes, Settings switch for **automatic lens switching** (the telephoto → main jump at 3× in low light or up close).

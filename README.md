@@ -14,11 +14,11 @@ Por **Claude & juankyman22**.
 
 ## Descargas
 
-En **[Releases](../../releases/latest)** (última: **v3.8.12 beta**):
+En **[Releases](../../releases/latest)** (última: **v3.8.13 beta**):
 
 | Archivo | Qué es | ¿Obligatorio? |
 |---|---|---|
-| `s20fe_camera_v3.8.12_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
+| `s20fe_camera_v3.8.13_full.zip` | Módulo KernelSU con todo (app, librerías, cameradata, ajustes 4K60) | Sí |
 | `aospksu_r8q_camport_exp4.zip` | Kernel AospKSU (base del 6-dic) con los cambios para 4K60 y el reloj del ISP ajustado para gastar menos (se flashea por TWRP) | Solo para 4K60 |
 | `aospksu_camport_exp4_patches.zip` | Código fuente de los cambios del kernel (GPL), también en [`kernel-patches/`](kernel-patches). **No se flashea**, es para desarrolladores | No |
 
@@ -45,7 +45,7 @@ En **[Releases](../../releases/latest)** (última: **v3.8.12 beta**):
 1. Instala **meta-overlayfs** en KernelSU (quitando cualquier otro metamódulo) → reinicia.
 2. **Copia de seguridad**: en TWRP → Backup → marca **Boot** y **DTBO**.
 3. *(Para 4K60)* Flashea `aospksu_r8q_camport_exp4.zip` en TWRP → reinicia.
-4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.12_full.zip` → reinicia.
+4. En KernelSU → Módulos → instala `s20fe_camera_v3.8.13_full.zip` → reinicia.
 5. Abre la app **Cámara** (`com.sec.android.app.camera`).
 
 Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
@@ -89,6 +89,9 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - **Cambio automático de lente** como en stock: a 3× o más, con poca luz o muy cerca usa la cámara principal en lugar del tele, y vuelve sola al tele cuando mejora la luz (el zoom se mantiene). **Se puede apagar** (v3.8.10): Ajustes de la cámara → al final, **"Cambio automático de lente"**; apagado, a 3× o más se queda en el tele
 - **Foto 1:1 y Full**, y el **minimapa en 16:9 y Full** (v3.8.10)
 - **0.5× en Video** a cualquier resolución, sin cierres (v3.8.10)
+- **Video HDR10+** (v3.8.13): 4K a 30 fps con la cámara trasera (Ajustes de la cámara → Opciones avanzadas de video → **"HDR10+ videos"**). Graba en HDR10 (10 bits, BT.2020, PQ) y al terminar la app mide cada cuadro y añade los metadatos dinámicos HDR10+ (SMPTE ST 2094-40), sin recomprimir. Stock no lo ofrece. Es HDR10+ en lo técnico, sin certificación ni logo oficial
+- **Grabación más fluida** (v3.8.13): mientras grabas, el módulo da más prioridad de CPU al servicio de cámara (necesita un kernel con schedtune; si no, no hace nada). En 4K30 HDR los cuadros perdidos bajan de hasta un 21 % a casi 0
+- **Selfie gran angular** (v3.8.13): el botón de ángulo ancho de la cámara frontal ya no cierra la app y la foto se guarda; los **Efectos** (filtros, cara, tono) tampoco la cierran
 - **PixelOS / Android 17 (CP4A)** (v3.8.12): vista previa de Foto sin parpadeo negro, el menú de resolución de video ya no se congela, la cámara lenta guarda sin cerrarse, cambio de lente suave también con el proveedor de cámara de PixelOS
 - **0.5× en Foto sin cierres en teléfonos sin cámara lógica 20** (v3.8.11): en esos teléfonos la cámara se cerraba al volver de 0.5× a 1× o 3×
 - **Escáner de documentos** (v3.8.9): detecta el documento, lo recorta y quita sombras
@@ -117,7 +120,8 @@ Para volver atrás: desinstala el módulo y restaura Boot y DTBO desde TWRP.
 - El optimizador de escenas sale en gris si está activada la foto en movimiento (igual que en stock)
 - En stock se ve la foto "suavizarse" al abrirla (primero guarda una foto rápida y luego la procesada); aquí se guarda directamente la procesada, por eso no se ve la transición
 - Tinte verdoso leve al **empezar a grabar** video (también en Open Camera); en estudio
-- HDR10+: no soportado en el S20 FE (tampoco en stock)
+- HDR10+ sin probar en FHD 30, Pro Video, 0.5×/3×, clips de varios minutos y en una tele HDR10+ real
+- Corrección de forma de la cara en el selfie gran angular: desactivada (con ella la foto salía con una banda verde arriba)
 - Teleobjetivo con un velo lechoso en zonas oscuras cuando hay luz fuerte cerca (desde 3×; también en GCam, no es del port)
 - FHD 120 y UHD 120 solo en Pro Video: el modo Video normal no admite sesiones de alta velocidad
 
@@ -239,8 +243,20 @@ El informe incluye la ROM, el vendor, qué partes del módulo se aplicaron (`est
    - **Cambio de lente suave**: el proveedor de cámara de PixelOS es otra compilación; el módulo trae su versión parcheada (misma modificación: expone la cámara lógica 20). Además, la lista de apps con acceso a cámaras ocultas (`vendor.camera.aux.packagelist`) no puede pasar de 91 caracteres y PixelOS ya la trae casi llena: el módulo quita las primeras entradas hasta que quepa la cámara de Samsung.
    - **Modo Comida**: ya no pide la cámara 20 si no existe. Sigue sin funcionar en PixelOS (falta una función del sistema que usa la librería de efectos de Samsung); pendiente.
 
+23. **Video HDR10+ (v3.8.13)**:
+   - **Grabar en HDR10**: stock no trae la opción, pero el HAL sí tiene el pipeline. El módulo activa `SUPPORT_HDR10_PLUS_RECORDING` en `camera-feature.xml`, añade la clave de sesión `recordingDrMode` a las que acepta el CHI (AOSP descarta las que no están en la lista) y la app la pone a 1, pide el perfil HEVC Main10 HDR10 y corrige las etiquetas del archivo (curva PQ; el códec escribe los primarios del SEI de mastering en orden RGB en lugar de GBR).
+   - **Pasar a HDR10+**: al terminar de grabar, la app decodifica el video y mide en la GPU (shader de cómputo, todos los píxeles) cada cuadro: máximo de R, G y B, media y percentiles de maxRGB. Con eso escribe un SEI SMPTE ST 2094-40 por cuadro y los MaxCLL/MaxFALL reales, sin recomprimir: imagen, audio y tiempos no cambian. Va a unos 65 cuadros por segundo (60 s de 4K en unos 30 s). Por CPU no se puede: el decodificador de Qualcomm solo da los 10 bits comprimidos (TP10 UBWC) y la CPU lee ceros.
+   - Es una cola segura: si la app se cierra a mitad, al abrir la cámara se termina; si falla dos veces, el video se queda en HDR10. Al pulsar grabar se para la conversión para no quitar velocidad al video nuevo.
+   - **Cuadros perdidos**: el estabilizador no llegaba a tiempo por falta de CPU. `impulso.sh` sube la prioridad del proveedor de cámara (`schedtune.boost` 30) solo mientras se graba.
+   - `setprop persist.camport.hdr10plus 0` = se queda en HDR10; `persist.camport.hdr10 0` = sin HDR; `persist.camport.boost 0` = sin impulso.
+24. **Selfie gran angular y efectos (v3.8.13)**, reportado en PixelOS:
+   - La app trae una versión vacía del gestor de filtros de Samsung, pero pide la librería `secimaging` y el módulo instala la de stock, que tiene prioridad. Esa clase se registra en el proveedor de filtros de Samsung, que no existe en AOSP, y en Android 14 o superior eso lanza una excepción: la app se cerraba al tocar el gran angular de la frontal. El módulo trae ahora `secimaging.jar` con ese registro protegido, y `libsccore.so` (de stock), que pide la librería de efectos.
+   - Después la foto en gran angular no se guardaba: la app pedía el stream de 3648×2736, que el módulo quita en la frontal porque el HAL no acepta más salidas. Ahora usa el de 2944×2208, igual que al abrir la app ya en gran angular (la foto sí sale más ancha). `setprop persist.camport.dfov 0` = original.
+   - **Autoadaptable**: si la ROM ya declara alguna de las librerías Java de Samsung, el módulo usa la suya en vez de duplicarla; si la ROM trae el mismo jar, usa el de la ROM (salvo `secimaging.jar` de stock sin parche, que se sustituye por el corregido).
+
 ## Historial
 
+- **v3.8.13 beta**: **video HDR10+** (4K30, trasera) y grabación más fluida; **selfie gran angular** y **Efectos** sin cierres; el módulo se adapta a ROMs que ya traen las librerías de Samsung.
 - **v3.8.12 beta**: **PixelOS**: vista previa sin parpadeo, menú de resolución sin congelarse, cámara lenta sin cierres al guardar, cambio de lente suave con el proveedor de PixelOS.
 - **v3.8.11 beta**: **0.5× en Foto sin cierres** en teléfonos sin cámara lógica 20 (la app se cerraba al volver de 0.5× a 1× o 3×).
 - **v3.8.10 beta**: **foto 1:1 y Full** ya no se congelan (y el 1:1 no se cierra al disparar), **minimapa en 16:9 y Full**, **0.5× en Video** sin cierres, interruptor en Ajustes para el **cambio automático de lente** (el salto del tele a la principal a 3× con poca luz o de cerca).
